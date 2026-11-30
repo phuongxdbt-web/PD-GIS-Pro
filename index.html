@@ -9542,6 +9542,227 @@ window.addEventListener("DOMContentLoaded", () => {
 </script>
 
 </body>
+onst AUTH_REGISTRY_KEY = "PD_GIS_PRO_1_2_5_KEY_CACHE";
+const AUTH_ACTIVE_KEY = "PD_GIS_PRO_1_2_5_ACTIVE_SESSION";
+const GAS_URL_STORAGE_KEY = "PD_GIS_PRO_1_2_5_GAS_URL";
+const DEVICE_ID_KEY = "PD_GIS_PRO_1_2_5_DEVICE_ID";
 
+let currentAccountId = null;
+let currentAccountLabel = "";
+let currentUserRole = "GUEST"; // ADMIN | PRO | VIEW | GUEST
+let currentSessionToken = "";
+let lastNewlyIssuedKey = null;
+
+function getGasWebAppUrl() {
+  try {
+    const saved = localStorage.getItem(GAS_URL_STORAGE_KEY);
+    return saved && saved.trim() ? saved.trim() : "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function getOrCreateDeviceId() {
+  let devId = "";
+  try { devId = localStorage.getItem(DEVICE_ID_KEY) || ""; } catch (e) {}
+  if (!devId) {
+    const sig = [
+      navigator.platform || "",
+      screen.width || "",
+      screen.height || "",
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+      Math.random().toString(36).slice(2, 10)
+    ].join("|");
+    let h = 0x811c9dc5;
+    for (let i = 0; i < sig.length; i++) {
+      h ^= sig.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    devId = "DEV-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+    try { localStorage.setItem(DEVICE_ID_KEY, devId); } catch (e) {}
+  }
+  return devId;
+}
+
+function normalizeAccountId(raw) {
+  const cleaned = String(raw || "").trim().toLowerCase();
+  if (!cleaned) return "";
+  if (cleaned.includes("@")) return "acc_" + cleaned.replace(/[^a-z0-9._-]/g, "_");
+  const digits = cleaned.replace(/\D/g, "");
+  return digits ? "acc_tel_" + digits : "acc_" + cleaned.replace(/\W+/g, "_");
+}
+
+function getAccountStorageKey(accId) {
+  return `PD_GIS_PRO_1_2_5_USER_DATA_${accId}`;
+}
+
+function loadAuthRegistry() {
+  try {
+    const r = JSON.parse(localStorage.getItem(AUTH_REGISTRY_KEY) || "[]");
+    return Array.isArray(r) ? r : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveAuthRegistry(list) {
+  try { localStorage.setItem(AUTH_REGISTRY_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+function applyRolePermissionsUI() {
+  const isAdmin = currentUserRole === "ADMIN" && Boolean(currentSessionToken);
+  const isReadOnly = currentUserRole === "VIEW";
+
+  const toggleAdminBtn = document.getElementById("btnToggleAdminKeyPill");
+  if (toggleAdminBtn) toggleAdminBtn.style.display = isAdmin ? "inline-flex" : "none";
+
+  const adminBtn = document.getElementById("headerAdminKeyBtn");
+  if (adminBtn) adminBtn.style.display = (isAdmin && window.homeAdminKeyExpanded) ? "inline-flex" : "none";
+
+  ["btnDrawLine", "btnDrawPoly", "btnTracklog"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.style.opacity = isReadOnly ? "0.35" : "1";
+      el.style.pointerEvents = isReadOnly ? "none" : "auto";
+    }
+  });
+}
+
+function updateAccountHeaderBadge() {
+  const btn = document.getElementById("headerAccountBtn");
+  if (!btn) return;
+  if (currentAccountId && currentAccountLabel) {
+    const roleTag = (currentUserRole === "ADMIN" && currentSessionToken) ? "👑" : currentUserRole === "VIEW" ? "👁️" : "🔑";
+    btn.textContent = `${roleTag} ${currentAccountLabel}`;
+  } else {
+    btn.textContent = "🔑 Nhập Key";
+  }
+  applyRolePermissionsUI();
+}
+
+async function callAuthServer(action, payload = {}) {
+  const url = getGasWebAppUrl();
+  if (!url) {
+    throw new Error("Chưa cấu hình URL máy chủ xác thực (Google Apps Script Web App).");
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action,
+      deviceId: getOrCreateDeviceId(),
+      sessionToken: currentSessionToken || "",
+      timestamp: new Date().toISOString(),
+      ...payload
+    })
+  });
+  if (!res.ok) throw new Error("Lỗi kết nối máy chủ xác thực (" + res.status + ")");
+  const data = await res.json();
+  if (!data || data.ok === false) {
+    throw new Error((data && data.message) || "Yêu cầu xác thực bị từ chối.");
+  }
+  return data;
+}
+
+async function requestAutoAccessKey() {
+  const fullName = document.getElementById("reqUserFullName")?.value.trim();
+  const phone = document.getElementById("reqUserPhone")?.value.trim();
+  const email = document.getElementById("reqUserEmail")?.value.trim();
+  const org = document.getElementById("reqUserOrg")?.value.trim();
+
+  if (!fullName || (!phone && !email)) {
+    showToast("Vui lòng nhập Họ tên và ít nhất Số điện thoại hoặc Email.");
+    return;
+  }
+
+  const btn = document.getElementById("btnAutoRegisterKey");
+  if (btn) btn.textContent = "⏳ Đang gửi yêu cầu tới máy chủ...";
+  try {
+    const resp = await callAuthServer("register_key", {
+      displayName: fullName,
+      identifier: phone || email,
+      email: email || "",
+      org: org || ""
+    });
+    if (!resp.keyCode) throw new Error("Máy chủ chưa cấp mã Key.");
+    lastNewlyIssuedKey = { keyCode: String(resp.keyCode).trim(), identifier: phone || email };
+    document.getElementById("issuedKeyCodeText").textContent = lastNewlyIssuedKey.keyCode;
+    document.getElementById("issuedKeyResultBox").style.display = "block";
+    showToast("Đã nhận mã Key từ máy chủ!");
+  } catch (err) {
+    showToast(err.message || "Không thể cấp Key lúc này.");
+  } finally {
+    if (btn) btn.textContent = "⚡ Đăng ký & Nhận mã Key riêng ngay";
+  }
+}
+
+async function loginWithAccessKey() {
+  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim();
+  const ident = (document.getElementById("authIdentifierInput")?.value || "").trim();
+  if (!rawKey) {
+    showToast("Vui lòng nhập mã Key.");
+    return;
+  }
+
+  try {
+    const resp = await callAuthServer("verify_key", { keyCode: rawKey, identifier: ident });
+    const role = ["ADMIN", "PRO", "VIEW"].includes(String(resp.role || "").toUpperCase())
+      ? String(resp.role).toUpperCase()
+      : "PRO";
+    const sessionToken = String(resp.sessionToken || "");
+    if (role === "ADMIN" && !sessionToken) {
+      throw new Error("Thiếu phiên xác thực quản trị hợp lệ từ máy chủ.");
+    }
+
+    const label = String(resp.displayName || ident || resp.accountId || "Người dùng").trim();
+    const accId = normalizeAccountId(resp.accountId || ident || label);
+
+    currentAccountId = accId;
+    currentAccountLabel = label;
+    currentUserRole = role;
+    currentSessionToken = sessionToken;
+
+    try {
+      localStorage.setItem(AUTH_ACTIVE_KEY, JSON.stringify({
+        accId: currentAccountId,
+        label: currentAccountLabel,
+        role: currentUserRole,
+        sessionToken: currentSessionToken
+      }));
+    } catch (e) {}
+
+    try {
+      const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
+      state = rawUser ? Object.assign(structuredClone(defaultState), JSON.parse(rawUser)) : structuredClone(defaultState);
+    } catch (e) {
+      state = structuredClone(defaultState);
+    }
+
+    updateAccountHeaderBadge();
+    renderProjectsUI();
+    renderAllVectorFeatures();
+    renderExternalOverlaysAndServices();
+    updateTrashBadge();
+    syncQuickLayerBar();
+    saveAppState();
+    closeAuthGateModal();
+    showToast(`Đã kích hoạt phiên [${currentUserRole}]: ${currentAccountLabel}`);
+  } catch (err) {
+    showToast(err.message || "Xác thực Key thất bại.");
+  }
+}
+
+function logoutCurrentAccount() {
+  if (currentAccountId) {
+    try { localStorage.setItem(getAccountStorageKey(currentAccountId), JSON.stringify(state)); } catch (e) {}
+  }
+  currentAccountId = null;
+  currentAccountLabel = "";
+  currentUserRole = "GUEST";
+  currentSessionToken = "";
+  try { localStorage.removeItem(AUTH_ACTIVE_KEY); } catch (e) {}
+  updateAccountHeaderBadge();
+  showToast("Đã đăng xuất.");
+}
 
 </html>
