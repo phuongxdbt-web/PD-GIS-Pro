@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>PD GIS Pro 1.2.5 - Ban QLDA Phương Đông</title>
+  <title>PD GIS Pro 1.2.5 </title>
 
   <!-- Leaflet GIS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -9322,6 +9322,225 @@ window.addEventListener("DOMContentLoaded", () => {
   };
 })();
 </script>
+
+<script>
+/* ============================================================================
+   TÍNH NĂNG MỚI BỔ SUNG: VẼ LINE KÉO RÊ ĐO KÍCH THƯỚC TRỰC TIẾP (📐)
+   - Giữ nguyên 100% toàn bộ chức năng hiện hữu (bao gồm 2 nút 📏 và ⬠)
+   - Click điểm đầu (hoặc bấm 📍 Từ GPS) -> rê chuột/tay xem mét chạy theo -> tick chốt
+============================================================================ */
+(function initLiveDragMeasureLineTool() {
+  let _dragLineActive = false;
+  let _dragRubberLine = null;
+  let _dragLiveTooltip = null;
+  let _lastHoverLatLng = null;
+
+  function ensureLiveTooltip() {
+    if (_dragLiveTooltip) return _dragLiveTooltip;
+    const el = document.createElement("div");
+    el.id = "liveDragLengthBadge";
+    el.style.cssText = [
+      "position:fixed",
+      "z-index:1260",
+      "display:none",
+      "pointer-events:none",
+      "background:rgba(15,23,42,0.96)",
+      "color:#fde047",
+      "border:1.5px solid #38bdf8",
+      "border-radius:9px",
+      "padding:4px 9px",
+      "font-size:12.5px",
+      "font-weight:900",
+      "font-variant-numeric:tabular-nums",
+      "white-space:nowrap",
+      "box-shadow:0 6px 18px rgba(0,0,0,0.75)",
+      "transform:translate(14px, -28px)"
+    ].join(";");
+    document.body.appendChild(el);
+    _dragLiveTooltip = el;
+    return el;
+  }
+
+  function clearRubberOverlay() {
+    if (_dragRubberLine) {
+      try { if (map && map.hasLayer(_dragRubberLine)) map.removeLayer(_dragRubberLine); } catch (e) {}
+      _dragRubberLine = null;
+    }
+    if (_dragLiveTooltip) {
+      _dragLiveTooltip.style.display = "none";
+    }
+  }
+
+  function updateRubberPreview(targetLatLng, clientX, clientY) {
+    if (!_dragLineActive || !Array.isArray(tempDrawPoints) || tempDrawPoints.length === 0 || !targetLatLng) {
+      clearRubberOverlay();
+      return;
+    }
+
+    const lastPt = tempDrawPoints[tempDrawPoints.length - 1];
+    const snap = typeof findSnapCandidate === "function"
+      ? findSnapCandidate(targetLatLng)
+      : { latlng: targetLatLng, snapped: false };
+    const endLL = snap.latlng;
+    _lastHoverLatLng = endLL;
+
+    const metrics = typeof calcSegmentMetrics === "function"
+      ? calcSegmentMetrics(lastPt, [endLL.lat, endLL.lng])
+      : { distM: map.distance(lastPt, [endLL.lat, endLL.lng]), az: 0 };
+
+    if (!_dragRubberLine) {
+      _dragRubberLine = L.polyline([lastPt, [endLL.lat, endLL.lng]], {
+        color: "#38bdf8",
+        weight: 3.5,
+        dashArray: "7 6",
+        opacity: 0.95,
+        interactive: false
+      }).addTo(map);
+    } else {
+      _dragRubberLine.setLatLngs([lastPt, [endLL.lat, endLL.lng]]);
+    }
+
+    let basePerim = 0;
+    for (let i = 0; i < tempDrawPoints.length - 1; i++) {
+      basePerim += calcSegmentMetrics(tempDrawPoints[i], tempDrawPoints[i + 1]).distM;
+    }
+    const totalWithPreview = basePerim + metrics.distM;
+    const perimEl = document.getElementById("livePerimeterText");
+    if (perimEl && typeof formatLength === "function") {
+      perimEl.textContent = `Đoạn rê: ${metrics.distM.toFixed(2)} m | Tổng: ${formatLength(totalWithPreview)}`;
+    }
+
+    const tip = ensureLiveTooltip();
+    const ptPx = (typeof clientX === "number" && typeof clientY === "number")
+      ? { x: clientX, y: clientY }
+      : map.latLngToContainerPoint(endLL);
+    tip.style.left = `${ptPx.x}px`;
+    tip.style.top = `${ptPx.y}px`;
+    tip.style.display = "block";
+    tip.innerHTML = `📏 <b>${metrics.distM.toFixed(2)} m</b> • ${Math.round(metrics.az)}°${snap.snapped ? " 🧲" : ""}`;
+  }
+
+  window.startDragMeasureLineMode = function() {
+    if (typeof cancelDrawing === "function") cancelDrawing();
+    _dragLineActive = true;
+    drawMode = "line";
+    isFreehandDraw = false;
+    tempDrawPoints = [];
+    if (typeof redrawTempDrawing === "function") redrawTempDrawing();
+
+    document.getElementById("drawMeasureBar")?.classList.add("open");
+    document.getElementById("btnDragLiveLine")?.classList.add("active");
+    document.getElementById("btnDrawLine")?.classList.remove("active");
+    document.getElementById("btnDrawPoly")?.classList.remove("active");
+    document.getElementById("map")?.classList.add("precision-pointer-mode");
+    const cur = document.getElementById("precisionArrowCursor");
+    if (cur) cur.style.display = "block";
+
+    const banner = document.getElementById("drawBannerText");
+    if (banner) {
+      banner.textContent = "📐 Vẽ Line kéo rê: Chạm điểm đầu (hoặc 📍 Từ GPS) → rê xem mét → chạm tick chốt điểm";
+    }
+    if (typeof showToast === "function") {
+      showToast("Đã bật vẽ Line kéo rê: Chạm điểm đầu rồi rê xem kích thước (m) và tick chọn!");
+    }
+  };
+
+  window.startDragLineFromCurrentGps = function() {
+    if (!_dragLineActive) window.startDragMeasureLineMode();
+    const hasFix = typeof latestGps !== "undefined" && latestGps && latestGps.hasFix && isFinite(latestGps.lat);
+    const startPt = hasFix
+      ? [latestGps.lat, latestGps.lon]
+      : [map.getCenter().lat, map.getCenter().lng];
+    tempDrawPoints = [startPt];
+    if (typeof redrawTempDrawing === "function") redrawTempDrawing();
+    map.setView(startPt, Math.max(map.getZoom(), 18), { animate: false });
+    updateRubberPreview(L.latLng(startPt[0], startPt[1]));
+    if (typeof showToast === "function") {
+      showToast(hasFix
+        ? "Đã chốt điểm đầu tại vị trí GPS đang đứng! Rê ra kích thước cần đo rồi tick chọn."
+        : "Chưa có tín hiệu GPS, đã lấy tại tâm bản đồ. Rê ra kích thước rồi tick chọn.");
+    }
+  };
+
+  function bindLiveDragEvents() {
+    if (typeof map === "undefined" || !map) return;
+
+    map.on("mousemove", (e) => {
+      if (!_dragLineActive || tempDrawPoints.length === 0 || !e.latlng) return;
+      const cx = e.originalEvent ? e.originalEvent.clientX : undefined;
+      const cy = e.originalEvent ? e.originalEvent.clientY : undefined;
+      updateRubberPreview(e.latlng, cx, cy);
+    });
+
+    const mapEl = map.getContainer();
+    if (mapEl) {
+      mapEl.addEventListener("touchmove", (ev) => {
+        if (!_dragLineActive || tempDrawPoints.length === 0 || !ev.touches || !ev.touches[0]) return;
+        const t = ev.touches[0];
+        const rect = mapEl.getBoundingClientRect();
+        const ll = map.containerPointToLatLng([t.clientX - rect.left, t.clientY - rect.top]);
+        updateRubberPreview(ll, t.clientX, t.clientY);
+      }, { passive: true });
+    }
+
+    map.on("click", () => {
+      if (!_dragLineActive) return;
+      clearRubberOverlay();
+      if (tempDrawPoints.length > 0 && _lastHoverLatLng) {
+        updateRubberPreview(_lastHoverLatLng);
+      }
+    });
+  }
+
+  const _origCancelDrawing = window.cancelDrawing;
+  window.cancelDrawing = function() {
+    _dragLineActive = false;
+    _lastHoverLatLng = null;
+    clearRubberOverlay();
+    document.getElementById("btnDragLiveLine")?.classList.remove("active");
+    if (typeof _origCancelDrawing === "function") return _origCancelDrawing.apply(this, arguments);
+  };
+
+  const _origUndoLast = window.undoLastDrawPoint;
+  window.undoLastDrawPoint = function() {
+    if (typeof _origUndoLast === "function") _origUndoLast.apply(this, arguments);
+    if (_dragLineActive) {
+      if (tempDrawPoints.length === 0) clearRubberOverlay();
+      else if (_lastHoverLatLng) updateRubberPreview(_lastHoverLatLng);
+    }
+  };
+
+  window.addEventListener("DOMContentLoaded", () => {
+    const polyBtn = document.getElementById("btnDrawPoly");
+    if (polyBtn && polyBtn.parentNode && !document.getElementById("btnDragLiveLine")) {
+      const newBtn = document.createElement("button");
+      newBtn.type = "button";
+      newBtn.className = "icon-btn";
+      newBtn.id = "btnDragLiveLine";
+      newBtn.title = "Vẽ Line kéo rê đo kích thước trực tiếp (Click điểm đầu → rê xem mét → tick chọn)";
+      newBtn.textContent = "📐";
+      newBtn.onclick = () => window.startDragMeasureLineMode();
+      polyBtn.insertAdjacentElement("afterend", newBtn);
+    }
+
+    const secBtns = document.querySelector("#drawMeasureBar .draw-secondary-btns");
+    if (secBtns && !document.getElementById("btnStartFromGps")) {
+      const gpsStartBtn = document.createElement("button");
+      gpsStartBtn.type = "button";
+      gpsStartBtn.className = "mini-btn";
+      gpsStartBtn.id = "btnStartFromGps";
+      gpsStartBtn.style.cssText = "background:#0f766e;color:#fff;border:0;";
+      gpsStartBtn.title = "Đặt điểm đầu ngay tại vị trí GPS đang đứng";
+      gpsStartBtn.textContent = "📍 Từ GPS";
+      gpsStartBtn.onclick = () => window.startDragLineFromCurrentGps();
+      secBtns.prepend(gpsStartBtn);
+    }
+
+    bindLiveDragEvents();
+  });
+})();
+</script>
+
 </body>
 
 
