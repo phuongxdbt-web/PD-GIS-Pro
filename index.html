@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>PD GIS Pro 1.2.5 </title>
+  <title>PD GIS Pro 1.2.5 - Ban QLDA Phương Đông</title>
 
   <!-- Leaflet GIS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -1300,7 +1300,7 @@
 </div>
 
 <!-- Input ẩn -->
-<input type="file" id="gisFileInput" accept=".kmz,.kml,.geojson,.json,.gpx,.dxf,.csv,.txt" style="display:none" onchange="handleImportGisFile(event)" />
+<input type="file" id="gisFileInput" accept=".kmz,.kml,.geojson,.json,.gpx,.dxf,.csv,.txt,.pdf,application/pdf" style="display:none" onchange="handleImportGisFile(event)" />
 <input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="handleRestoreJson(event)" />
 <input type="file" id="ocrImageInput" accept="image/*" style="display:none" onchange="handleOcrImageFile(event)" />
 
@@ -6125,20 +6125,24 @@ function resetMapNorth() {
 }
 
 /* ============================================================================
-   16. HỆ THỐNG CẤP KEY RIÊNG TỰ ĐỘNG & ĐỒNG BỘ GOOGLE SHEETS "QUAN LÝ PD GIS"
+16. XÁC THỰC KEY, PHÂN QUYỀN & QUẢN TRỊ QUA MÁY CHỦ (PD GIS PRO 1.2.5)
 ============================================================================ */
-const AUTH_REGISTRY_KEY = "PD_GIS_PRO_1_2_4_KEY_REGISTRY";
-const AUTH_ACTIVE_KEY = "PD_GIS_PRO_1_2_4_ACTIVE_SESSION";
-const GAS_URL_STORAGE_KEY = "PD_GIS_PRO_1_2_4_GAS_URL";
+const AUTH_REGISTRY_KEY = "PD_GIS_PRO_1_2_5_KEY_CACHE";
+const AUTH_ACTIVE_KEY = "PD_GIS_PRO_1_2_5_ACTIVE_SESSION";
+const GAS_URL_STORAGE_KEY = "PD_GIS_PRO_1_2_5_GAS_URL";
+const DEVICE_ID_KEY = "PD_GIS_PRO_1_2_5_DEVICE_ID";
 
-// Dán URL Google Apps Script Web App của bạn tại đây để kích hoạt mặc định cho mọi máy khách:
-const DEFAULT_GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwj8tzw9JEyUoXnb7SAQktuM_ifzS04KeHNTN_8kYyUXDD072zSJS7bcZZ1C_3RSy_I/exec";
+// Dán URL Web App Google Apps Script mới của anh vào đây:
+const DEFAULT_GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyj_G7QsLrEi8MX8c2n9HxPLaVSQXs8PzajFHd_vaKEnOAcJGfV0sDASjzBPx84122h/exec";
 
 let currentAccountId = null;
 let currentAccountLabel = "";
 let currentUserRole = "GUEST"; // ADMIN | PRO | VIEW | GUEST
-let currentKeyCode = "";
+let currentSessionToken = "";
+let currentSessionExpiresAt = 0;
 let lastNewlyIssuedKey = null;
+let homeAdminKeyExpanded = false;
+let topRightToolsCollapsed = false;
 
 function getGasWebAppUrl() {
   try {
@@ -6146,6 +6150,28 @@ function getGasWebAppUrl() {
     if (saved && saved.trim()) return saved.trim();
   } catch (e) {}
   return DEFAULT_GOOGLE_SHEETS_WEBAPP_URL;
+}
+
+function getOrCreateDeviceId() {
+  let devId = "";
+  try { devId = localStorage.getItem(DEVICE_ID_KEY) || ""; } catch (e) {}
+  if (!devId) {
+    const sig = [
+      navigator.platform || "",
+      screen.width || "",
+      screen.height || "",
+      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+      Math.random().toString(36).slice(2, 10)
+    ].join("|");
+    let h = 0x811c9dc5;
+    for (let i = 0; i < sig.length; i++) {
+      h ^= sig.charCodeAt(i);
+      h = Math.imul(h, 0x01000193);
+    }
+    devId = "DEV-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
+    try { localStorage.setItem(DEVICE_ID_KEY, devId); } catch (e) {}
+  }
+  return devId;
 }
 
 function normalizeAccountId(raw) {
@@ -6156,57 +6182,48 @@ function normalizeAccountId(raw) {
   return digits ? "acc_tel_" + digits : "acc_" + cleaned.replace(/\W+/g, "_");
 }
 
-function computeKeySignature(seedStr) {
-  let h1 = 0x811c9dc5;
-  const full = "PDGIS_2026_PHUONGDONG_" + String(seedStr || "").toUpperCase();
-  for (let i = 0; i < full.length; i++) {
-    h1 ^= full.charCodeAt(i);
-    h1 = Math.imul(h1, 0x01000193);
-  }
-  return (h1 >>> 0).toString(16).toUpperCase().padStart(8, "0").slice(0, 4);
-}
-
-function generateUniquePersonalKey(identifier, role = "PRO") {
-  const clean = String(identifier || "").trim().toUpperCase();
-  const digits = clean.replace(/\D/g, "");
-  const tail = digits.length >= 4
-    ? digits.slice(-4)
-    : clean.replace(/[^A-Z0-9]/g, "").slice(0, 4).padEnd(4, "X");
-  const sig = computeKeySignature(`${role}:${clean}:${tail}`);
-  return `PDGIS-${role}-${tail}-${sig}`;
-}
-
-function validatePersonalKeyFormat(keyCode) {
-  const k = String(keyCode || "").trim().toUpperCase();
-  if (!k) return { valid: false, role: null };
-  if (k === MASTER_ADMIN_RECORD.keyCode) return { valid: true, role: "ADMIN" };
-  const m = k.match(/^PDGIS-(PRO|VIEW|ADMIN)-([A-Z0-9]{4})-([A-F0-9]{4})$/);
-  if (!m) return { valid: false, role: null };
-  return { valid: true, role: m[1] };
-}
-
 function getAccountStorageKey(accId) {
-  return `PD_GIS_PRO_1_2_USER_DATA_${accId}`;
+  return `PD_GIS_PRO_1_2_5_USER_DATA_${accId}`;
 }
 
 function loadAuthRegistry() {
-  let list = [];
   try {
     const r = JSON.parse(localStorage.getItem(AUTH_REGISTRY_KEY) || "[]");
-    if (Array.isArray(r)) list = r;
-  } catch (e) {}
-  if (!list.some(x => x.keyCode === MASTER_ADMIN_RECORD.keyCode)) {
-    list.unshift({ ...MASTER_ADMIN_RECORD });
+    return Array.isArray(r) ? r : [];
+  } catch (e) {
+    return [];
   }
-  return list;
 }
 
 function saveAuthRegistry(list) {
   try { localStorage.setItem(AUTH_REGISTRY_KEY, JSON.stringify(list)); } catch (e) {}
 }
 
-let homeAdminKeyExpanded = false;
+function isAdminSessionValid() {
+  if (currentUserRole !== "ADMIN" || !currentSessionToken) return false;
+  if (currentSessionExpiresAt && Date.now() >= Number(currentSessionExpiresAt)) return false;
+  return true;
+}
+
+function enforceSessionExpiryCheck() {
+  if (currentUserRole === "ADMIN" && !isAdminSessionValid()) {
+    logoutCurrentAccount(true);
+    showToast("Phiên quản trị đã hết hạn (24h). Vui lòng đăng nhập lại bằng Key Admin.");
+    return false;
+  }
+  return true;
+}
+
+function isGuestWithoutKey() {
+  return !currentAccountId || currentUserRole === "GUEST";
+}
+
+function promptKeyTeaser(featureLabel) {
+  showToast(`🔒 ${featureLabel} dành cho Key cá nhân • Bấm "🔑 Nhập Key" để mở khóa.`);
+}
+
 function toggleHomeAdminKeyVisibility() {
+  if (!enforceSessionExpiryCheck()) return;
   homeAdminKeyExpanded = !homeAdminKeyExpanded;
   const adminBtn = document.getElementById("headerAdminKeyBtn");
   const toggleBtn = document.getElementById("btnToggleAdminKeyPill");
@@ -6214,7 +6231,6 @@ function toggleHomeAdminKeyVisibility() {
   if (toggleBtn) toggleBtn.classList.toggle("active", homeAdminKeyExpanded);
 }
 
-let topRightToolsCollapsed = false;
 function toggleTopRightTools() {
   topRightToolsCollapsed = !topRightToolsCollapsed;
   const items = document.getElementById("topRightToolsItems");
@@ -6222,12 +6238,12 @@ function toggleTopRightTools() {
   if (items) items.style.display = topRightToolsCollapsed ? "none" : "flex";
   if (btn) {
     btn.textContent = topRightToolsCollapsed ? "◀" : "▶";
-    btn.title = topRightToolsCollapsed ? "Hiện thanh công cụ (Chụp hình, Tìm kiếm, Layer, Cài đặt)" : "Thu gọn thanh công cụ phải";
+    btn.title = topRightToolsCollapsed ? "Hiện thanh công cụ" : "Thu gọn thanh công cụ phải";
   }
 }
 
 function applyRolePermissionsUI() {
-  const isAdmin = currentUserRole === "ADMIN";
+  const isAdmin = isAdminSessionValid();
   const isReadOnly = currentUserRole === "VIEW";
 
   const toggleAdminBtn = document.getElementById("btnToggleAdminKeyPill");
@@ -6236,11 +6252,7 @@ function applyRolePermissionsUI() {
   const adminBtn = document.getElementById("headerAdminKeyBtn");
   if (adminBtn) adminBtn.style.display = (isAdmin && homeAdminKeyExpanded) ? "inline-flex" : "none";
 
-  const drawerAdmin = document.getElementById("drawerAdminKeyItem");
-  if (drawerAdmin) drawerAdmin.style.display = isAdmin ? "flex" : "none";
-
-  const editBtns = ["btnDrawLine", "btnDrawPoly", "btnTracklog"];
-  editBtns.forEach(id => {
+  ["btnDrawLine", "btnDrawPoly", "btnTracklog"].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
       el.style.opacity = isReadOnly ? "0.35" : "1";
@@ -6253,12 +6265,12 @@ function updateAccountHeaderBadge() {
   const btn = document.getElementById("headerAccountBtn");
   if (!btn) return;
   if (currentAccountId && currentAccountLabel) {
-    const roleTag = currentUserRole === "ADMIN" ? "👑" : currentUserRole === "VIEW" ? "👁️" : "🔑";
+    const roleTag = isAdminSessionValid() ? "👑" : currentUserRole === "VIEW" ? "👁️" : "🔑";
     btn.textContent = `${roleTag} ${currentAccountLabel}`;
-    btn.title = `Key: ${currentKeyCode} (${currentUserRole}) • Bấm để đổi/xem thông tin`;
+    btn.title = `Tài khoản: ${currentAccountLabel} (${currentUserRole}) • Bấm để xem/đổi phiên`;
   } else {
     btn.textContent = "🔑 Nhập Key";
-    btn.title = "Nhập Key cá nhân hoặc đăng ký nhận Key tự động";
+    btn.title = "Nhập Key cá nhân hoặc đăng ký nhận Key";
   }
   applyRolePermissionsUI();
 }
@@ -6274,45 +6286,32 @@ function switchAuthTab(tabName) {
 }
 
 function openAuthGateModal() {
+  enforceSessionExpiryCheck();
   const modal = document.getElementById("authGateModal");
   if (!modal) return;
   modal.classList.add("open");
-  const isAdmin = currentUserRole === "ADMIN";
+  const devId = getOrCreateDeviceId();
   const statusEl = document.getElementById("authCurrentStatusText");
   if (statusEl) {
     statusEl.textContent = currentAccountId
-      ? `Đang dùng Key: ${currentKeyCode} (${currentAccountLabel})`
-      : "Chưa kích hoạt Key riêng";
+      ? `Phiên hiện tại: ${currentAccountLabel} (${currentUserRole}) • Máy: ${devId}`
+      : `Chưa kích hoạt Key • Mã máy: ${devId} (1 Key = 1 thiết bị)`;
   }
   const logoutBtn = document.getElementById("btnLogoutCurrentKey");
-  if (logoutBtn) {
-    logoutBtn.style.display = currentAccountId ? "inline-block" : "none";
-  }
-  const reg = loadAuthRegistry();
+  if (logoutBtn) logoutBtn.style.display = currentAccountId ? "inline-block" : "none";
+
   const box = document.getElementById("savedAccountsQuickBox");
   if (box) {
     if (!currentAccountId) {
       box.innerHTML = "";
       return;
     }
-    const visibleList = isAdmin
-      ? reg
-      : reg.filter(u => u.keyCode === currentKeyCode || u.accId === currentAccountId);
-
-    if (visibleList.length === 0) {
-      box.innerHTML = "";
-      return;
-    }
-    box.innerHTML = `<div class="form-label">${isAdmin ? "Key đã lưu trên thiết bị này (Toàn bộ hệ thống):" : "Thông tin Key & Tài khoản đang đăng nhập:"}</div>` + visibleList.map(u => `
-      <div class="list-card" style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;${isAdmin ? "cursor:pointer;" : ""}"
-           ${isAdmin ? `onclick="document.getElementById('authKeyCodeInput').value='${u.keyCode}'; document.getElementById('authIdentifierInput').value='${u.identifier || ""}'; loginWithAccessKey();"` : ""}>
-        <div>
-          <div style="font-size:12.5px;font-weight:700;color:#f8fafc;">${u.displayName || u.identifier} <span class="key-badge-pill">${u.role || "PRO"}</span></div>
-          <div style="font-size:11px;color:#38bdf8;font-family:ui-monospace,monospace;">${u.keyCode}</div>
-        </div>
-        <span style="font-size:11.5px;color:#34d399;font-weight:700;">${isAdmin ? "Vào ›" : "Đang kích hoạt"}</span>
+    box.innerHTML = `
+      <div class="list-card" style="padding:8px 10px;">
+        <div style="font-size:12.5px;font-weight:700;color:#f8fafc;">${currentAccountLabel} <span class="key-badge-pill">${currentUserRole}</span></div>
+        <div style="font-size:11px;color:#94a3b8;">Định danh thiết bị: ${devId}</div>
       </div>
-    `).join("");
+    `;
   }
 }
 
@@ -6320,25 +6319,28 @@ function closeAuthGateModal() {
   document.getElementById("authGateModal")?.classList.remove("open");
 }
 
-async function pushUserEventToGoogleSheets(action, payload) {
+async function callAuthServer(action, payload = {}) {
   const url = getGasWebAppUrl();
-  if (!url) return null;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action,
-        appVersion: "PD GIS Pro 1.2.4",
-        userAgent: navigator.userAgent,
-        timestamp: new Date().toLocaleString("vi-VN"),
-        ...payload
-      })
-    });
-    return await res.json();
-  } catch (e) {
-    return null;
+  if (!url) {
+    throw new Error("Chưa cấu hình URL máy chủ xác thực (Google Apps Script Web App).");
   }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      action,
+      deviceId: getOrCreateDeviceId(),
+      sessionToken: currentSessionToken || "",
+      timestamp: new Date().toISOString(),
+      ...payload
+    })
+  });
+  if (!res.ok) throw new Error("Lỗi kết nối máy chủ xác thực (" + res.status + ")");
+  const data = await res.json();
+  if (!data || data.ok === false) {
+    throw new Error((data && data.message) || "Yêu cầu xác thực bị từ chối.");
+  }
+  return data;
 }
 
 async function requestAutoAccessKey() {
@@ -6352,51 +6354,31 @@ async function requestAutoAccessKey() {
     return;
   }
 
-  const primaryIdent = phone || email;
-  const accId = normalizeAccountId(primaryIdent);
-  let reg = loadAuthRegistry();
-  let existing = reg.find(x => x.accId === accId || (phone && x.identifier === phone) || (email && x.email === email));
-
-  let issuedRecord = existing;
-  if (!issuedRecord) {
-    const newKey = generateUniquePersonalKey(primaryIdent, "PRO");
-    issuedRecord = {
-      keyCode: newKey,
-      accId,
+  const btn = document.getElementById("btnAutoRegisterKey");
+  if (btn) btn.textContent = "⏳ Đang gửi yêu cầu tới máy chủ...";
+  try {
+    const resp = await callAuthServer("register_key", {
+      displayName: fullName,
       identifier: phone || email,
       email: email || "",
-      displayName: fullName,
-      org: org || "Cá nhân / Khách hàng",
-      role: "PRO",
-      status: "ACTIVE",
-      loginCount: 0,
-      createdAt: new Date().toLocaleString("vi-VN"),
-      lastLoginAt: ""
-    };
-    reg.unshift(issuedRecord);
-    saveAuthRegistry(reg);
+      org: org || phone || email
+    });
+    if (!resp.keyCode) throw new Error("Máy chủ chưa cấp mã Key.");
+    lastNewlyIssuedKey = { keyCode: String(resp.keyCode).trim(), identifier: phone || email };
+    document.getElementById("issuedKeyCodeText").textContent = lastNewlyIssuedKey.keyCode;
+    document.getElementById("issuedKeyResultBox").style.display = "block";
+    showToast("Đã nhận mã Key từ máy chủ!");
+  } catch (err) {
+    showToast(err.message || "Không thể cấp Key lúc này.");
+  } finally {
+    if (btn) btn.textContent = "⚡ Đăng ký & Nhận mã Key riêng ngay";
   }
-
-  const btn = document.getElementById("btnAutoRegisterKey");
-  if (btn) btn.textContent = "⏳ Đang tạo Key & Ghi nhận hệ thống...";
-  const remoteResp = await pushUserEventToGoogleSheets("register_key", issuedRecord);
-  if (btn) btn.textContent = "⚡ Đăng ký & Nhận mã Key riêng ngay";
-
-  if (remoteResp && remoteResp.keyCode) {
-    issuedRecord.keyCode = remoteResp.keyCode;
-    saveAuthRegistry(reg);
-  }
-
-  lastNewlyIssuedKey = issuedRecord;
-  document.getElementById("issuedKeyCodeText").textContent = issuedRecord.keyCode;
-  document.getElementById("issuedKeyResultBox").style.display = "block";
-  showToast(`Đã cấp mã Key riêng: ${issuedRecord.keyCode}`);
 }
 
 function copyIssuedKeyToClipboard() {
   if (!lastNewlyIssuedKey) return;
   navigator.clipboard?.writeText(lastNewlyIssuedKey.keyCode);
-  showToast(`Đã sao chép Key: ${lastNewlyIssuedKey.keyCode}`);
+  showToast("Đã sao chép mã Key.");
 }
 
 function activateNewlyIssuedKey() {
@@ -6408,122 +6390,101 @@ function activateNewlyIssuedKey() {
 }
 
 async function loginWithAccessKey() {
-  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim().toUpperCase();
+  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim();
   const ident = (document.getElementById("authIdentifierInput")?.value || "").trim();
-
-  const check = validatePersonalKeyFormat(rawKey);
-  if (!check.valid) {
-    showToast("Mã Key không hợp lệ! Vui lòng kiểm tra lại hoặc đăng ký nhận Key.");
+  if (!rawKey) {
+    showToast("Vui lòng nhập mã Key.");
     return;
   }
 
-  let reg = loadAuthRegistry();
-  let found = reg.find(x => x.keyCode === rawKey);
-
-  if (found && found.status === "LOCKED") {
-    showToast("Mã Key này đã bị Quản trị viên tạm khóa. Vui lòng liên hệ 0989899905.");
-    return;
-  }
-
-  if (!found) {
-    const accId = normalizeAccountId(ident || rawKey);
-    found = {
-      keyCode: rawKey,
-      accId,
-      identifier: ident || rawKey,
-      email: ident.includes("@") ? ident : "",
-      displayName: ident || rawKey,
-      org: "",
-      role: check.role || "PRO",
-      status: "ACTIVE",
-      loginCount: 0,
-      createdAt: new Date().toLocaleString("vi-VN"),
-      lastLoginAt: ""
-    };
-    reg.unshift(found);
-  }
-
-  found.loginCount = (Number(found.loginCount) || 0) + 1;
-  found.lastLoginAt = new Date().toLocaleString("vi-VN");
-  saveAuthRegistry(reg);
-
-  currentAccountId = found.accId;
-  currentAccountLabel = found.displayName || found.identifier || rawKey;
-  currentUserRole = found.role || check.role || "PRO";
-  currentKeyCode = found.keyCode;
-
   try {
-    localStorage.setItem(AUTH_ACTIVE_KEY, JSON.stringify({
-      accId: currentAccountId,
-      keyCode: currentKeyCode,
-      role: currentUserRole,
-      identifier: found.identifier,
-      displayName: found.displayName
-    }));
-  } catch (e) {}
+    const resp = await callAuthServer("verify_key", { keyCode: rawKey, identifier: ident });
+    const role = ["ADMIN", "PRO", "VIEW"].includes(String(resp.role || "").toUpperCase())
+      ? String(resp.role).toUpperCase()
+      : "PRO";
+    const sessionToken = String(resp.sessionToken || "");
+    const expiresAt = Number(resp.expiresAt || (Date.now() + 24 * 60 * 60 * 1000));
 
-  try {
-    const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
-    if (rawUser) {
-      state = Object.assign(structuredClone(defaultState), JSON.parse(rawUser));
-    } else {
+    if (role === "ADMIN" && !sessionToken) {
+      throw new Error("Thiếu phiên xác thực quản trị hợp lệ từ máy chủ.");
+    }
+
+    const label = String(resp.displayName || ident || resp.accountId || "Người dùng").trim();
+    const accId = normalizeAccountId(resp.accountId || ident || label);
+
+    currentAccountId = accId;
+    currentAccountLabel = label;
+    currentUserRole = role;
+    currentSessionToken = sessionToken;
+    currentSessionExpiresAt = role === "ADMIN" ? expiresAt : 0;
+
+    try {
+      localStorage.setItem(AUTH_ACTIVE_KEY, JSON.stringify({
+        accId: currentAccountId,
+        label: currentAccountLabel,
+        role: currentUserRole,
+        sessionToken: currentSessionToken,
+        expiresAt: currentSessionExpiresAt
+      }));
+    } catch (e) {}
+
+    try {
+      const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
+      state = rawUser ? Object.assign(structuredClone(defaultState), JSON.parse(rawUser)) : structuredClone(defaultState);
+    } catch (e) {
       state = structuredClone(defaultState);
     }
-  } catch (e) {
-    state = structuredClone(defaultState);
+
+    updateAccountHeaderBadge();
+    renderProjectsUI();
+    renderAllVectorFeatures();
+    renderExternalOverlaysAndServices();
+    updateTrashBadge();
+    syncQuickLayerBar();
+    saveAppState();
+    closeAuthGateModal();
+    showToast(`Đã kích hoạt phiên [${currentUserRole}]: ${currentAccountLabel}`);
+
+    if (role === "ADMIN") syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Xác thực Key thất bại.");
   }
-
-  pushUserEventToGoogleSheets("login_key", {
-    keyCode: found.keyCode,
-    displayName: found.displayName,
-    identifier: found.identifier,
-    role: found.role,
-    loginCount: found.loginCount
-  });
-
-  updateAccountHeaderBadge();
-  renderProjectsUI();
-  renderAllVectorFeatures();
-  renderExternalOverlaysAndServices();
-  updateTrashBadge();
-  syncQuickLayerBar();
-  saveAppState();
-  closeAuthGateModal();
-  showToast(`Đã kích hoạt Key [${currentUserRole}]: ${currentAccountLabel}`);
 }
 
-function logoutCurrentAccount() {
+function logoutCurrentAccount(silent = false) {
   if (currentAccountId) {
     try { localStorage.setItem(getAccountStorageKey(currentAccountId), JSON.stringify(state)); } catch (e) {}
   }
   currentAccountId = null;
   currentAccountLabel = "";
   currentUserRole = "GUEST";
-  currentKeyCode = "";
+  currentSessionToken = "";
+  currentSessionExpiresAt = 0;
+  homeAdminKeyExpanded = false;
   try { localStorage.removeItem(AUTH_ACTIVE_KEY); } catch (e) {}
   updateAccountHeaderBadge();
-  const statusEl = document.getElementById("authCurrentStatusText");
-  if (statusEl) statusEl.textContent = "Đã đăng xuất Key cá nhân";
-  const logoutBtn = document.getElementById("btnLogoutCurrentKey");
-  if (logoutBtn) logoutBtn.style.display = "none";
-  const box = document.getElementById("savedAccountsQuickBox");
-  if (box) box.innerHTML = "";
-  showToast("Đã đăng xuất Key.");
+  if (!silent) showToast("Đã đăng xuất.");
 }
 
 function initActiveAccountSession() {
+  getOrCreateDeviceId();
   try {
     const rawAct = localStorage.getItem(AUTH_ACTIVE_KEY);
     if (rawAct) {
       const act = JSON.parse(rawAct);
       if (act && act.accId) {
-        currentAccountId = act.accId;
-        currentAccountLabel = act.displayName || act.identifier || act.accId;
-        currentUserRole = act.role || "PRO";
-        currentKeyCode = act.keyCode || "";
-        const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
-        if (rawUser) {
-          state = Object.assign(structuredClone(defaultState), JSON.parse(rawUser));
+        if (act.role === "ADMIN" && (!act.sessionToken || Number(act.expiresAt || 0) <= Date.now())) {
+          localStorage.removeItem(AUTH_ACTIVE_KEY);
+        } else {
+          currentAccountId = act.accId;
+          currentAccountLabel = act.label || act.accId;
+          currentUserRole = act.role || "PRO";
+          currentSessionToken = act.sessionToken || "";
+          currentSessionExpiresAt = Number(act.expiresAt || 0);
+          const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
+          if (rawUser) {
+            state = Object.assign(structuredClone(defaultState), JSON.parse(rawUser));
+          }
         }
       }
     }
@@ -6532,6 +6493,12 @@ function initActiveAccountSession() {
 }
 
 function renderAdminKeyManagerModal() {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) {
+    closeModal("adminKeyManagerModal");
+    showToast("Chỉ tài khoản Admin có phiên hợp lệ mới được mở bảng quản trị.");
+    return;
+  }
+
   const urlInp = document.getElementById("adminGasEndpointInput");
   if (urlInp) urlInp.value = getGasWebAppUrl();
 
@@ -6547,22 +6514,21 @@ function renderAdminKeyManagerModal() {
   const tbody = document.getElementById("adminUsersTableTbody");
   if (!tbody) return;
   tbody.innerHTML = reg.map((u, idx) => {
-    const isMaster = u.keyCode === MASTER_ADMIN_RECORD.keyCode;
     const isLocked = u.status === "LOCKED";
     return `
       <tr>
         <td>${idx + 1}</td>
         <td>
           <div style="font-weight:700;color:#f8fafc;">${u.displayName || "Người dùng"}</div>
-          <div style="font-size:11px;color:#94a3b8;">${u.identifier || ""} ${u.org ? "• " + u.org : ""}</div>
+          <div style="font-size:11px;color:#94a3b8;">${u.org || ""} ${u.boundDeviceId ? "• Máy: " + u.boundDeviceId : "• Chưa gắn máy"}</div>
         </td>
-        <td><span class="key-badge-pill">${u.keyCode}</span></td>
+        <td><span class="key-badge-pill">${u.maskedKey || "***"}</span></td>
         <td><strong>${u.role || "PRO"}</strong></td>
         <td class="num-col">${u.loginCount || 0}</td>
         <td><span class="${isLocked ? "key-status-locked" : "key-status-active"}">${isLocked ? "Đã khóa" : "Hoạt động"}</span></td>
         <td style="white-space:nowrap;">
-          <button class="mini-btn" onclick="copyUserKeyMsg('${u.keyCode}', '${(u.displayName || "").replace(/'/g, "")}')">📋</button>
-          ${isMaster ? "" : `<button class="mini-btn" onclick="toggleLockUserKey('${u.keyCode}')">${isLocked ? "🔓" : "🔒"}</button>`}
+          <button class="mini-btn" title="Gỡ ràng buộc thiết bị" onclick="adminResetDeviceBinding('${u.id || ""}')">🔄</button>
+          <button class="mini-btn" title="${isLocked ? "Mở khóa Key" : "Khóa Key"}" onclick="toggleLockUserKey('${u.id || ""}')">${isLocked ? "🔓" : "🔒"}</button>
         </td>
       </tr>
     `;
@@ -6573,147 +6539,151 @@ function saveGasEndpointConfig() {
   const url = document.getElementById("adminGasEndpointInput")?.value.trim() || "";
   try { localStorage.setItem(GAS_URL_STORAGE_KEY, url); } catch (e) {}
   document.getElementById("adminGasSyncStatus").textContent = url
-    ? "Trạng thái: Đã lưu URL Google Sheets Web App!"
-    : "Trạng thái: Chưa cấu hình URL (đang lưu cục bộ)";
-  if (url) syncUsersFromGoogleSheets();
-  else showToast("Đã lưu cấu hình.");
+    ? "Trạng thái: Đã lưu URL máy chủ xác thực."
+    : "Trạng thái: Đang dùng URL mặc định.";
+  if (isAdminSessionValid()) syncUsersFromGoogleSheets();
+  else showToast("Đã lưu URL máy chủ.");
 }
 
-function adminGenerateAndAssignKey() {
+async function adminGenerateAndAssignKey() {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
   const name = document.getElementById("adminNewKeyName")?.value.trim();
   const contact = document.getElementById("adminNewKeyContact")?.value.trim();
   const role = document.getElementById("adminNewKeyRole")?.value || "PRO";
   if (!name || !contact) {
-    showToast("Vui lòng nhập Họ tên và SĐT/Email người nhận Key.");
-    return;
-  }
-  const keyCode = generateUniquePersonalKey(contact, role);
-  const accId = normalizeAccountId(contact);
-  const reg = loadAuthRegistry();
-  const newRec = {
-    keyCode,
-    accId,
-    identifier: contact,
-    email: contact.includes("@") ? contact : "",
-    displayName: name,
-    org: "Cấp bởi Admin",
-    role,
-    status: "ACTIVE",
-    loginCount: 0,
-    createdAt: new Date().toLocaleString("vi-VN"),
-    lastLoginAt: ""
-  };
-  reg.unshift(newRec);
-  saveAuthRegistry(reg);
-  pushUserEventToGoogleSheets("register_key", newRec);
-  renderAdminKeyManagerModal();
-  copyUserKeyMsg(keyCode, name);
-}
-
-function copyUserKeyMsg(keyCode, name) {
-  const msg = `Chào ${name || "bạn"}, mã Key truy cập riêng của bạn trên PD GIS Pro (https://gis.xaydungphuongdong.com) là: ${keyCode}`;
-  navigator.clipboard?.writeText(msg);
-  showToast(`Đã sao chép Key & tin nhắn gửi cho ${name || keyCode}!`);
-}
-
-function toggleLockUserKey(keyCode) {
-  const reg = loadAuthRegistry();
-  const u = reg.find(x => x.keyCode === keyCode);
-  if (!u) return;
-  u.status = u.status === "LOCKED" ? "ACTIVE" : "LOCKED";
-  saveAuthRegistry(reg);
-  pushUserEventToGoogleSheets("toggle_status", { keyCode: u.keyCode, status: u.status });
-  renderAdminKeyManagerModal();
-  showToast(`Đã đổi trạng thái Key ${keyCode} → ${u.status}`);
-}
-
-function jsonpFetchUsers(url, timeoutMs = 8000) {
-  return new Promise((resolve, reject) => {
-    const cbName = "__pdgisJsonpCb_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
-    const script = document.createElement("script");
-    const timer = setTimeout(() => {
-      cleanup();
-      reject(new Error("JSONP timeout"));
-    }, timeoutMs);
-
-    function cleanup() {
-      clearTimeout(timer);
-      if (script.parentNode) script.parentNode.removeChild(script);
-      try { delete window[cbName]; } catch (e) { window[cbName] = undefined; }
-    }
-
-    window[cbName] = (payload) => {
-      cleanup();
-      resolve(payload);
-    };
-
-    script.onerror = () => {
-      cleanup();
-      reject(new Error("JSONP script load error"));
-    };
-
-    const sep = url.includes("?") ? "&" : "?";
-    script.src = `${url}${sep}action=list_users&callback=${cbName}&_t=${Date.now()}`;
-    document.body.appendChild(script);
-  });
-}
-
-async function syncUsersFromGoogleSheets() {
-  const url = getGasWebAppUrl();
-  if (!url) {
-    showToast("Chưa dán URL Web App Google Sheets.");
+    showToast("Vui lòng nhập Họ tên và thông tin người nhận Key.");
     return;
   }
   try {
-    const res = await fetch(`${url}?action=list_users&_t=${Date.now()}`, { mode: "cors" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if (data && Array.isArray(data.users)) {
-      const localReg = loadAuthRegistry();
-      const mapByKey = new Map(localReg.map(u => [u.keyCode, u]));
-      data.users.forEach(ru => {
-        if (ru.keyCode) mapByKey.set(ru.keyCode, Object.assign(mapByKey.get(ru.keyCode) || {}, ru));
-      });
-      saveAuthRegistry(Array.from(mapByKey.values()));
+    const resp = await callAuthServer("admin_create_key", {
+      displayName: name,
+      identifier: contact,
+      org: contact,
+      role
+    });
+    if (resp.keyCode) {
+      navigator.clipboard?.writeText(`Mã Key của ${name}: ${resp.keyCode}`);
+      showToast(`Đã tạo Key cho ${name} & sao chép mã!`);
+    }
+    document.getElementById("adminNewKeyName").value = "";
+    document.getElementById("adminNewKeyContact").value = "";
+    await syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Không thể tạo Key mới.");
+  }
+}
+
+async function adminResetDeviceBinding(userId) {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
+  try {
+    await callAuthServer("admin_reset_device", { targetId: userId });
+    showToast("Đã gỡ ràng buộc thiết bị trên máy chủ.");
+    await syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Lỗi gỡ ràng buộc thiết bị.");
+  }
+}
+
+async function toggleLockUserKey(userId) {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
+  try {
+    await callAuthServer("admin_toggle_status", { targetId: userId });
+    showToast("Đã đổi trạng thái Key trên máy chủ.");
+    await syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Lỗi đổi trạng thái Key.");
+  }
+}
+
+async function syncUsersFromGoogleSheets() {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
+  try {
+    const data = await callAuthServer("admin_list_users", {});
+    if (Array.isArray(data.users)) {
+      saveAuthRegistry(data.users);
       renderAdminKeyManagerModal();
-      showToast(`Đã đồng bộ ${data.users.length} người dùng từ Google Sheets!`);
-      return;
+      showToast(`Đã đồng bộ ${data.users.length} bản ghi từ máy chủ!`);
     }
-    throw new Error("Invalid payload");
-  } catch (fetchErr) {
-    try {
-      const data = await jsonpFetchUsers(url);
-      if (data && Array.isArray(data.users)) {
-        const localReg = loadAuthRegistry();
-        const mapByKey = new Map(localReg.map(u => [u.keyCode, u]));
-        data.users.forEach(ru => {
-          if (ru.keyCode) mapByKey.set(ru.keyCode, Object.assign(mapByKey.get(ru.keyCode) || {}, ru));
-        });
-        saveAuthRegistry(Array.from(mapByKey.values()));
-        renderAdminKeyManagerModal();
-        showToast(`Đã đồng bộ ${data.users.length} người dùng từ Google Sheets!`);
-        return;
-      }
-      showToast("Web App phản hồi nhưng chưa có danh sách người dùng.");
-    } catch (jsonpErr) {
-      showToast("Không đọc được từ Google Sheets (kiểm tra quyền Anyone của Web App).");
-    }
+  } catch (err) {
+    showToast(err.message || "Không tải được danh sách từ máy chủ.");
   }
 }
 
 function exportUsersRegistryCsv() {
   const reg = loadAuthRegistry();
-  const lines = ["STT,Ma_Key,Ho_Ten,Lien_He,Email,Don_Vi,Quyen,Trang_Thai,So_Luot_Mo,Ngay_Tao,Truy_Cap_Cuoi"];
+  const lines = ["STT,ID,Ho_Ten,Don_Vi,Key_Che,Quyen,Trang_Thai,Thiet_Bi,So_Luot_Mo"];
   reg.forEach((u, i) => {
-    lines.push(`${i + 1},"${u.keyCode}","${(u.displayName||"").replace(/"/g,'""')}","${u.identifier||""}","${u.email||""}","${(u.org||"").replace(/"/g,'""')}","${u.role||"PRO"}","${u.status||"ACTIVE"}",${u.loginCount||0},"${u.createdAt||""}","${u.lastLoginAt||""}"`);
+    lines.push(`${i + 1},"${u.id || ""}","${(u.displayName || "").replace(/"/g, '""')}","${(u.org || "").replace(/"/g, '""')}","${u.maskedKey || "***"}","${u.role || "PRO"}","${u.status || "ACTIVE"}","${u.boundDeviceId || ""}",${u.loginCount || 0}`);
   });
   const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `QUAN_LY_PD_GIS_Users_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
-  showToast("Đã xuất danh sách người dùng & Key ra CSV!");
+  showToast("Đã xuất danh sách CSV.");
 }
+
+(function bindGuestFeatureTeasers() {
+  const lockedModals = new Set([
+    "projectStatsModal",
+    "layersModal",
+    "imageOverlayModal",
+    "wmsLayerModal",
+    "geomShapeModal",
+    "bufferZoneModal",
+    "parcelModal"
+  ]);
+
+  const _origOpenModalSec = window.openModal;
+  if (typeof _origOpenModalSec === "function") {
+    window.openModal = function(id) {
+      if (id === "adminKeyManagerModal" && (!enforceSessionExpiryCheck() || !isAdminSessionValid())) {
+        showToast("Chỉ tài khoản Admin có phiên hợp lệ mới được mở mục Quản trị Key.");
+        return;
+      }
+      if (isGuestWithoutKey() && lockedModals.has(id)) {
+        promptKeyTeaser("Tính năng nâng cao");
+        return;
+      }
+      return _origOpenModalSec.apply(this, arguments);
+    };
+  }
+
+  const _origToggleSnap = window.toggleSnapToStart;
+  if (typeof _origToggleSnap === "function") {
+    window.toggleSnapToStart = function() {
+      if (isGuestWithoutKey()) {
+        promptKeyTeaser("Bắt điểm đầu & đường nét hiện hữu");
+        return;
+      }
+      return _origToggleSnap.apply(this, arguments);
+    };
+  }
+
+  const _origToggleSegLbl = window.toggleQuickSegLabels;
+  if (typeof _origToggleSegLbl === "function") {
+    window.toggleQuickSegLabels = function() {
+      if (isGuestWithoutKey()) {
+        promptKeyTeaser("Nhãn kích thước từng đoạn (m)");
+        return;
+      }
+      return _origToggleSegLbl.apply(this, arguments);
+    };
+  }
+
+  const _origStartDrawing = window.startDrawing;
+  if (typeof _origStartDrawing === "function") {
+    window.startDrawing = function(mode) {
+      if (isGuestWithoutKey() && mode === "polygon") {
+        promptKeyTeaser("Vẽ Vùng / Ranh giới thửa");
+        return;
+      }
+      return _origStartDrawing.apply(this, arguments);
+    };
+  }
+
+  setInterval(enforceSessionExpiryCheck, 60000);
+})();
 
 const _origSaveAppStateAsync = saveAppStateAsync;
 saveAppStateAsync = async function() {
@@ -7257,221 +7227,7 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-<script>
-/* ============================================================================
-   PD GIS PRO 1.2.4 ADDON — KHÓA CHỌN LỌC TẠO TÒ MÒ & RÀNG BUỘC 1 THIẾT BỊ
-   (Không chạm vào Google Sheets, dán thêm ở cuối file 1.2.4)
-============================================================================ */
-(function initKeyTeaserAndSingleDeviceGuard() {
-  const DEVICE_ID_KEY = "PD_GIS_PRO_1_2_4_DEVICE_ID";
-  const DEVICE_BINDINGS_KEY = "PD_GIS_PRO_1_2_4_KEY_DEVICE_MAP";
 
-  function getOrCreateDeviceId() {
-    let devId = "";
-    try { devId = localStorage.getItem(DEVICE_ID_KEY) || ""; } catch (e) {}
-    if (!devId) {
-      const sig = [
-        navigator.platform || "",
-        screen.width || "",
-        screen.height || "",
-        Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-        Math.random().toString(36).slice(2, 8)
-      ].join("|");
-      let h = 0x811c9dc5;
-      for (let i = 0; i < sig.length; i++) {
-        h ^= sig.charCodeAt(i);
-        h = Math.imul(h, 0x01000193);
-      }
-      devId = "DEV-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
-      try { localStorage.setItem(DEVICE_ID_KEY, devId); } catch (e) {}
-    }
-    return devId;
-  }
-
-  function loadDeviceBindings() {
-    try { return JSON.parse(localStorage.getItem(DEVICE_BINDINGS_KEY) || "{}"); } catch (e) { return {}; }
-  }
-
-  function saveDeviceBindings(mapObj) {
-    try { localStorage.setItem(DEVICE_BINDINGS_KEY, JSON.stringify(mapObj)); } catch (e) {}
-  }
-
-  function isGuestWithoutKey() {
-    return !currentAccountId || currentUserRole === "GUEST";
-  }
-
-  function promptKeyTeaser(featureLabel) {
-    showToast(`🔒 ${featureLabel} dành cho Key cá nhân • Bấm "🔑 Nhập Key" để mở khóa & giữ dữ liệu riêng.`);
-  }
-
-  // 1. Ràng buộc 1 Key = 1 thiết bị duy nhất cho mọi tài khoản, TRỪ ADMIN
-  const _origLoginWithAccessKey = window.loginWithAccessKey;
-  if (typeof _origLoginWithAccessKey === "function") {
-    window.loginWithAccessKey = async function() {
-      const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim().toUpperCase();
-      const check = validatePersonalKeyFormat(rawKey);
-      const reg = typeof loadAuthRegistry === "function" ? loadAuthRegistry() : [];
-      const foundRec = reg.find(x => x.keyCode === rawKey);
-      const effectiveRole = (foundRec && foundRec.role) || check.role || "PRO";
-
-      if (check.valid && effectiveRole !== "ADMIN") {
-        const myDevId = getOrCreateDeviceId();
-        const bindings = loadDeviceBindings();
-        const boundDev = bindings[rawKey];
-        if (boundDev && boundDev !== myDevId) {
-          showToast(`⛔ Key ${rawKey} chỉ được dùng trên 1 thiết bị duy nhất (đã gắn với ${boundDev}).`);
-          return;
-        }
-        if (foundRec && foundRec.deviceId && foundRec.deviceId !== myDevId) {
-          showToast(`⛔ Key ${rawKey} đã kích hoạt trên thiết bị khác (${foundRec.deviceId}). Mỗi Key chỉ dùng cho 1 thiết bị duy nhất.`);
-          return;
-        }
-        const gasUrl = typeof getGasWebAppUrl === "function" ? getGasWebAppUrl() : "";
-        if (gasUrl) {
-          try {
-            const verifyResp = await fetch(gasUrl, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain;charset=utf-8" },
-              body: JSON.stringify({
-                action: "verify_or_bind_device",
-                keyCode: rawKey,
-                deviceId: myDevId,
-                userAgent: navigator.userAgent,
-                timestamp: new Date().toLocaleString("vi-VN")
-              })
-            });
-            const vData = await verifyResp.json();
-            if (vData && vData.allowed === false) {
-              showToast(`⛔ ${vData.message || `Key ${rawKey} đã gắn với thiết bị khác (${vData.boundDeviceId || ""}). Mỗi Key chỉ dùng cho 1 thiết bị duy nhất.`}`);
-              return;
-            }
-          } catch (e) {}
-        }
-        if (!boundDev) {
-          bindings[rawKey] = myDevId;
-          saveDeviceBindings(bindings);
-        }
-        if (foundRec && !foundRec.deviceId) {
-          foundRec.deviceId = myDevId;
-          saveAuthRegistry(reg);
-        }
-      }
-      return _origLoginWithAccessKey.apply(this, arguments);
-    };
-  }
-
-  // 2. Chọn lọc khóa các tính năng "tạo tò mò" khi chưa có Key (không khóa cứng toàn bộ bản đồ/đo vẽ)
-  // - Khóa thêm lớp ngoài / ảnh quy hoạch / WMS / vẽ vùng / hình học chuẩn / buffer
-  // - Khóa bật bắt điểm (🧲), nhãn kích thước (m), và bấm line ra thước đo chi tiết
-  // - Khóa mở Bảng thống kê dự án & Quản lý lớp
-  const lockedModalsForGuest = new Set([
-    "projectStatsModal",
-    "layersModal",
-    "imageOverlayModal",
-    "wmsLayerModal",
-    "geomShapeModal",
-    "bufferZoneModal",
-    "parcelModal"
-  ]);
-
-  const _origOpenModalAddon = window.openModal;
-  if (typeof _origOpenModalAddon === "function") {
-    window.openModal = function(id) {
-      if (isGuestWithoutKey() && lockedModalsForGuest.has(id)) {
-        const nameMap = {
-          projectStatsModal: "Bảng thống kê tổng hợp dự án",
-          layersModal: "Quản lý các lớp dữ liệu",
-          imageOverlayModal: "Phủ ảnh quy hoạch",
-          wmsLayerModal: "Lớp bản đồ WMS/TMS",
-          geomShapeModal: "Vẽ hình học chuẩn",
-          bufferZoneModal: "Tạo vùng Buffer",
-          parcelModal: "Quét tọa độ sổ đỏ & vẽ thửa"
-        };
-        promptKeyTeaser(nameMap[id] || "Tính năng nâng cao");
-        return;
-      }
-      return _origOpenModalAddon.apply(this, arguments);
-    };
-  }
-
-  const _origToggleSnap = window.toggleSnapToStart;
-  if (typeof _origToggleSnap === "function") {
-    window.toggleSnapToStart = function() {
-      if (isGuestWithoutKey()) {
-        promptKeyTeaser("Bắt điểm đầu & đường nét hiện hữu");
-        return;
-      }
-      return _origToggleSnap.apply(this, arguments);
-    };
-  }
-
-  const _origToggleSegLbl = window.toggleQuickSegLabels;
-  if (typeof _origToggleSegLbl === "function") {
-    window.toggleQuickSegLabels = function() {
-      if (isGuestWithoutKey()) {
-        promptKeyTeaser("Nhãn kích thước từng đoạn (m)");
-        return;
-      }
-      return _origToggleSegLbl.apply(this, arguments);
-    };
-  }
-
-  // Chỉ cho vẽ đường Line khi chưa có Key, không cho tạo Vùng / Polygon
-  const _origStartDrawing = window.startDrawing;
-  if (typeof _origStartDrawing === "function") {
-    window.startDrawing = function(mode) {
-      if (isGuestWithoutKey() && mode === "polygon") {
-        promptKeyTeaser("Vẽ Vùng / Ranh giới thửa (chế độ khách chỉ vẽ được Line)");
-        return;
-      }
-      return _origStartDrawing.apply(this, arguments);
-    };
-  }
-
-  // Chặn bấm vào đoạn Line mở thước đo/thông tin khi chưa có Key
-  const _origHandleCanvasClick = window.handleCanvasFeatureClick;
-  if (typeof _origHandleCanvasClick === "function") {
-    window.handleCanvasFeatureClick = function(e) {
-      if (isGuestWithoutKey()) {
-        const clickPt = map.latLngToContainerPoint(e.latlng);
-        for (let i = state.features.length - 1; i >= 0; i--) {
-          const f = state.features[i];
-          if (f.hidden === true || f.geomType !== "segment") continue;
-          const a = map.latLngToContainerPoint(f.p1);
-          const b = map.latLngToContainerPoint(f.p2);
-          const proj = L.LineUtil.closestPointOnSegment(clickPt, a, b);
-          if (clickPt.distanceTo(proj) <= 10) {
-            promptKeyTeaser("Xem kích thước & chi tiết đoạn Line");
-            return;
-          }
-        }
-      }
-      return _origHandleCanvasClick.apply(this, arguments);
-    };
-  }
-
-  // Hiển thị mã thiết bị hiện tại trong cổng Key để người dùng dễ nhận biết
-  const _origOpenAuthGate = window.openAuthGateModal;
-  if (typeof _origOpenAuthGate === "function") {
-    window.openAuthGateModal = function() {
-      _origOpenAuthGate.apply(this, arguments);
-      const st = document.getElementById("authCurrentStatusText");
-      const devId = getOrCreateDeviceId();
-      if (st && !currentAccountId) {
-        st.textContent = `Chưa có Key • Mã máy: ${devId} (1 Key = 1 thiết bị)`;
-      }
-    };
-  }
-
-  window.addEventListener("DOMContentLoaded", () => {
-    getOrCreateDeviceId();
-    if (isGuestWithoutKey()) {
-      document.getElementById("btnSnapStart")?.classList.remove("active");
-      document.getElementById("btnQuickSegLabels")?.classList.remove("active");
-    }
-  });
-})();
-</script>
 
 
 <script>
@@ -9525,576 +9281,666 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
+
+
+<script>
 /* ============================================================================
-   XÁC THỰC KEY, PHÂN QUYỀN & QUẢN TRỊ QUA MÁY CHỦ (PD GIS PRO 1.2.5)
-   ============================================================================ */
-const AUTH_REGISTRY_KEY = "PD_GIS_PRO_1_2_5_KEY_CACHE";
-const AUTH_ACTIVE_KEY = "PD_GIS_PRO_1_2_5_ACTIVE_SESSION";
-const GAS_URL_STORAGE_KEY = "PD_GIS_PRO_1_2_5_GAS_URL";
-const DEVICE_ID_KEY = "PD_GIS_PRO_1_2_5_DEVICE_ID";
+   FIX LỖI NẠP FILE DXF KHÔNG THẤY KẾT QUẢ:
+   - Chống xung đột double-call giữa 2 wrapper DXF cũ
+   - Hỗ trợ đầy đủ LINE, LWPOLYLINE, POLYLINE/VERTEX, POINT, CIRCLE, ARC, TEXT, MTEXT
+   - Tự nhận diện hệ chiếu / trục X(E) - Y(N) VN-2000 hoặc WGS84 để bay đúng vị trí & vẽ rõ nét
+============================================================================ */
+(function fixDxfImportAndRender() {
+  let _dxfLock = false;
 
-// Dán URL Web App Google Apps Script mới của anh vào đây:
-const DEFAULT_GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyj_G7QsLrEi8MX8c2n9HxPLaVSQXs8PzajFHd_vaKEnOAcJGfV0sDASjzBPx84122h/exec";
-
-let currentAccountId = null;
-let currentAccountLabel = "";
-let currentUserRole = "GUEST"; // ADMIN | PRO | VIEW | GUEST
-let currentSessionToken = "";
-let currentSessionExpiresAt = 0;
-let lastNewlyIssuedKey = null;
-let homeAdminKeyExpanded = false;
-let topRightToolsCollapsed = false;
-
-function getGasWebAppUrl() {
-  try {
-    const saved = localStorage.getItem(GAS_URL_STORAGE_KEY);
-    if (saved && saved.trim()) return saved.trim();
-  } catch (e) {}
-  return DEFAULT_GOOGLE_SHEETS_WEBAPP_URL;
-}
-
-function getOrCreateDeviceId() {
-  let devId = "";
-  try { devId = localStorage.getItem(DEVICE_ID_KEY) || ""; } catch (e) {}
-  if (!devId) {
-    const sig = [
-      navigator.platform || "",
-      screen.width || "",
-      screen.height || "",
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-      Math.random().toString(36).slice(2, 10)
-    ].join("|");
-    let h = 0x811c9dc5;
-    for (let i = 0; i < sig.length; i++) {
-      h ^= sig.charCodeAt(i);
-      h = Math.imul(h, 0x01000193);
-    }
-    devId = "DEV-" + (h >>> 0).toString(16).toUpperCase().padStart(8, "0");
-    try { localStorage.setItem(DEVICE_ID_KEY, devId); } catch (e) {}
-  }
-  return devId;
-}
-
-function normalizeAccountId(raw) {
-  const cleaned = String(raw || "").trim().toLowerCase();
-  if (!cleaned) return "";
-  if (cleaned.includes("@")) return "acc_" + cleaned.replace(/[^a-z0-9._-]/g, "_");
-  const digits = cleaned.replace(/\D/g, "");
-  return digits ? "acc_tel_" + digits : "acc_" + cleaned.replace(/\W+/g, "_");
-}
-
-function getAccountStorageKey(accId) {
-  return `PD_GIS_PRO_1_2_5_USER_DATA_${accId}`;
-}
-
-function loadAuthRegistry() {
-  try {
-    const r = JSON.parse(localStorage.getItem(AUTH_REGISTRY_KEY) || "[]");
-    return Array.isArray(r) ? r : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveAuthRegistry(list) {
-  try { localStorage.setItem(AUTH_REGISTRY_KEY, JSON.stringify(list)); } catch (e) {}
-}
-
-function isAdminSessionValid() {
-  if (currentUserRole !== "ADMIN" || !currentSessionToken) return false;
-  if (currentSessionExpiresAt && Date.now() >= Number(currentSessionExpiresAt)) return false;
-  return true;
-}
-
-function enforceSessionExpiryCheck() {
-  if (currentUserRole === "ADMIN" && !isAdminSessionValid()) {
-    logoutCurrentAccount(true);
-    showToast("Phiên quản trị đã hết hạn (24h). Vui lòng đăng nhập lại bằng Key Admin.");
-    return false;
-  }
-  return true;
-}
-
-function isGuestWithoutKey() {
-  return !currentAccountId || currentUserRole === "GUEST";
-}
-
-function promptKeyTeaser(featureLabel) {
-  showToast(`🔒 ${featureLabel} dành cho Key cá nhân • Bấm "🔑 Nhập Key" để mở khóa.`);
-}
-
-function toggleHomeAdminKeyVisibility() {
-  if (!enforceSessionExpiryCheck()) return;
-  homeAdminKeyExpanded = !homeAdminKeyExpanded;
-  const adminBtn = document.getElementById("headerAdminKeyBtn");
-  const toggleBtn = document.getElementById("btnToggleAdminKeyPill");
-  if (adminBtn) adminBtn.style.display = homeAdminKeyExpanded ? "inline-flex" : "none";
-  if (toggleBtn) toggleBtn.classList.toggle("active", homeAdminKeyExpanded);
-}
-
-function toggleTopRightTools() {
-  topRightToolsCollapsed = !topRightToolsCollapsed;
-  const items = document.getElementById("topRightToolsItems");
-  const btn = document.getElementById("btnToggleRightTools");
-  if (items) items.style.display = topRightToolsCollapsed ? "none" : "flex";
-  if (btn) {
-    btn.textContent = topRightToolsCollapsed ? "◀" : "▶";
-    btn.title = topRightToolsCollapsed ? "Hiện thanh công cụ" : "Thu gọn thanh công cụ phải";
-  }
-}
-
-function applyRolePermissionsUI() {
-  const isAdmin = isAdminSessionValid();
-  const isReadOnly = currentUserRole === "VIEW";
-
-  const toggleAdminBtn = document.getElementById("btnToggleAdminKeyPill");
-  if (toggleAdminBtn) toggleAdminBtn.style.display = isAdmin ? "inline-flex" : "none";
-
-  const adminBtn = document.getElementById("headerAdminKeyBtn");
-  if (adminBtn) adminBtn.style.display = (isAdmin && homeAdminKeyExpanded) ? "inline-flex" : "none";
-
-  ["btnDrawLine", "btnDrawPoly", "btnTracklog"].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.style.opacity = isReadOnly ? "0.35" : "1";
-      el.style.pointerEvents = isReadOnly ? "none" : "auto";
-    }
-  });
-}
-
-function updateAccountHeaderBadge() {
-  const btn = document.getElementById("headerAccountBtn");
-  if (!btn) return;
-  if (currentAccountId && currentAccountLabel) {
-    const roleTag = isAdminSessionValid() ? "👑" : currentUserRole === "VIEW" ? "👁️" : "🔑";
-    btn.textContent = `${roleTag} ${currentAccountLabel}`;
-    btn.title = `Tài khoản: ${currentAccountLabel} (${currentUserRole}) • Bấm để xem/đổi phiên`;
-  } else {
-    btn.textContent = "🔑 Nhập Key";
-    btn.title = "Nhập Key cá nhân hoặc đăng ký nhận Key";
-  }
-  applyRolePermissionsUI();
-}
-
-function switchAuthTab(tabName) {
-  const isHave = tabName === "have_key";
-  document.getElementById("tabHaveKey")?.classList.toggle("active", isHave);
-  document.getElementById("tabRequestKey")?.classList.toggle("active", !isHave);
-  const p1 = document.getElementById("authHaveKeyPane");
-  const p2 = document.getElementById("authRequestKeyPane");
-  if (p1) p1.style.display = isHave ? "block" : "none";
-  if (p2) p2.style.display = isHave ? "none" : "block";
-}
-
-function openAuthGateModal() {
-  enforceSessionExpiryCheck();
-  const modal = document.getElementById("authGateModal");
-  if (!modal) return;
-  modal.classList.add("open");
-  const devId = getOrCreateDeviceId();
-  const statusEl = document.getElementById("authCurrentStatusText");
-  if (statusEl) {
-    statusEl.textContent = currentAccountId
-      ? `Phiên hiện tại: ${currentAccountLabel} (${currentUserRole}) • Máy: ${devId}`
-      : `Chưa kích hoạt Key • Mã máy: ${devId} (1 Key = 1 thiết bị)`;
-  }
-  const logoutBtn = document.getElementById("btnLogoutCurrentKey");
-  if (logoutBtn) logoutBtn.style.display = currentAccountId ? "inline-block" : "none";
-
-  const box = document.getElementById("savedAccountsQuickBox");
-  if (box) {
-    if (!currentAccountId) {
-      box.innerHTML = "";
-      return;
-    }
-    box.innerHTML = `
-      <div class="list-card" style="padding:8px 10px;">
-        <div style="font-size:12.5px;font-weight:700;color:#f8fafc;">${currentAccountLabel} <span class="key-badge-pill">${currentUserRole}</span></div>
-        <div style="font-size:11px;color:#94a3b8;">Định danh thiết bị: ${devId}</div>
-      </div>
-    `;
-  }
-}
-
-function closeAuthGateModal() {
-  document.getElementById("authGateModal")?.classList.remove("open");
-}
-
-async function callAuthServer(action, payload = {}) {
-  const url = getGasWebAppUrl();
-  if (!url) {
-    throw new Error("Chưa cấu hình URL máy chủ xác thực (Google Apps Script Web App).");
-  }
-  const res = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
-      action,
-      deviceId: getOrCreateDeviceId(),
-      sessionToken: currentSessionToken || "",
-      timestamp: new Date().toISOString(),
-      ...payload
-    })
-  });
-  if (!res.ok) throw new Error("Lỗi kết nối máy chủ xác thực (" + res.status + ")");
-  const data = await res.json();
-  if (!data || data.ok === false) {
-    throw new Error((data && data.message) || "Yêu cầu xác thực bị từ chối.");
-  }
-  return data;
-}
-
-async function requestAutoAccessKey() {
-  const fullName = document.getElementById("reqUserFullName")?.value.trim();
-  const phone = document.getElementById("reqUserPhone")?.value.trim();
-  const email = document.getElementById("reqUserEmail")?.value.trim();
-  const org = document.getElementById("reqUserOrg")?.value.trim();
-
-  if (!fullName || (!phone && !email)) {
-    showToast("Vui lòng nhập Họ tên và ít nhất Số điện thoại hoặc Email.");
-    return;
+  function cleanAcadText(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .replace(/\\[A-Za-z0-9]+;/g, "")
+      .replace(/\{[^{};]*;/g, "")
+      .replace(/[{}]/g, "")
+      .replace(/\\P/gi, " ")
+      .trim();
   }
 
-  const btn = document.getElementById("btnAutoRegisterKey");
-  if (btn) btn.textContent = "⏳ Đang gửi yêu cầu tới máy chủ...";
-  try {
-    const resp = await callAuthServer("register_key", {
-      displayName: fullName,
-      identifier: phone || email,
-      email: email || "",
-      org: org || phone || email
-    });
-    if (!resp.keyCode) throw new Error("Máy chủ chưa cấp mã Key.");
-    lastNewlyIssuedKey = { keyCode: String(resp.keyCode).trim(), identifier: phone || email };
-    document.getElementById("issuedKeyCodeText").textContent = lastNewlyIssuedKey.keyCode;
-    document.getElementById("issuedKeyResultBox").style.display = "block";
-    showToast("Đã nhận mã Key từ máy chủ!");
-  } catch (err) {
-    showToast(err.message || "Không thể cấp Key lúc này.");
-  } finally {
-    if (btn) btn.textContent = "⚡ Đăng ký & Nhận mã Key riêng ngay";
-  }
-}
+  function smartVnOrWgsToLatLng(xVal, yVal) {
+    const a = Number(xVal);
+    const b = Number(yVal);
+    if (!isFinite(a) || !isFinite(b)) return null;
 
-function copyIssuedKeyToClipboard() {
-  if (!lastNewlyIssuedKey) return;
-  navigator.clipboard?.writeText(lastNewlyIssuedKey.keyCode);
-  showToast("Đã sao chép mã Key.");
-}
-
-function activateNewlyIssuedKey() {
-  if (!lastNewlyIssuedKey) return;
-  document.getElementById("authKeyCodeInput").value = lastNewlyIssuedKey.keyCode;
-  document.getElementById("authIdentifierInput").value = lastNewlyIssuedKey.identifier || "";
-  switchAuthTab("have_key");
-  loginWithAccessKey();
-}
-
-async function loginWithAccessKey() {
-  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim();
-  const ident = (document.getElementById("authIdentifierInput")?.value || "").trim();
-  if (!rawKey) {
-    showToast("Vui lòng nhập mã Key.");
-    return;
-  }
-
-  try {
-    const resp = await callAuthServer("verify_key", { keyCode: rawKey, identifier: ident });
-    const role = ["ADMIN", "PRO", "VIEW"].includes(String(resp.role || "").toUpperCase())
-      ? String(resp.role).toUpperCase()
-      : "PRO";
-    const sessionToken = String(resp.sessionToken || "");
-    const expiresAt = Number(resp.expiresAt || (Date.now() + 24 * 60 * 60 * 1000));
-
-    if (role === "ADMIN" && !sessionToken) {
-      throw new Error("Thiếu phiên xác thực quản trị hợp lệ từ máy chủ.");
+    // Nếu tọa độ đã là WGS84 (Lat trong [-90..90], Lon trong [-180..180])
+    if (Math.abs(a) <= 90 && Math.abs(b) <= 180 && (Math.abs(a) > 1 || Math.abs(b) > 1)) {
+      if (Math.abs(a) > 25 && Math.abs(b) <= 25) return [b, a];
+      return [a, b];
     }
 
-    const label = String(resp.displayName || ident || resp.accountId || "Người dùng").trim();
-    const accId = normalizeAccountId(resp.accountId || ident || label);
-
-    currentAccountId = accId;
-    currentAccountLabel = label;
-    currentUserRole = role;
-    currentSessionToken = sessionToken;
-    currentSessionExpiresAt = role === "ADMIN" ? expiresAt : 0;
-
-    try {
-      localStorage.setItem(AUTH_ACTIVE_KEY, JSON.stringify({
-        accId: currentAccountId,
-        label: currentAccountLabel,
-        role: currentUserRole,
-        sessionToken: currentSessionToken,
-        expiresAt: currentSessionExpiresAt
-      }));
-    } catch (e) {}
-
-    try {
-      const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
-      state = rawUser ? Object.assign(structuredClone(defaultState), JSON.parse(rawUser)) : structuredClone(defaultState);
-    } catch (e) {
-      state = structuredClone(defaultState);
+    // Thử quy đổi VN-2000 -> WGS84 theo kinh tuyến trục hiện tại
+    const lon0 = (typeof state !== "undefined" && state && state.activeCrs && Number(state.activeCrs.lon0)) || 108.5;
+    let w = vn2000ToWgs84(a, b, lon0);
+    if (w && isFinite(w.lat) && isFinite(w.lon) && w.lat >= 5 && w.lat <= 26 && w.lon >= 100 && w.lon <= 115) {
+      return [w.lat, w.lon];
     }
 
-    updateAccountHeaderBadge();
-    renderProjectsUI();
-    renderAllVectorFeatures();
-    renderExternalOverlaysAndServices();
-    updateTrashBadge();
-    syncQuickLayerBar();
-    saveAppState();
-    closeAuthGateModal();
-    showToast(`Đã kích hoạt phiên [${currentUserRole}]: ${currentAccountLabel}`);
+    // Nếu nằm ngoài dải VN, thử đảo kinh tuyến trục 107.75 hoặc 105.75
+    for (const altLon0 of [107.75, 105.75, 108.25, 105.0]) {
+      const w2 = vn2000ToWgs84(a, b, altLon0);
+      if (w2 && isFinite(w2.lat) && isFinite(w2.lon) && w2.lat >= 5 && w2.lat <= 26 && w2.lon >= 100 && w2.lon <= 115) {
+        return [w2.lat, w2.lon];
+      }
+    }
 
-    if (role === "ADMIN") syncUsersFromGoogleSheets();
-  } catch (err) {
-    showToast(err.message || "Xác thực Key thất bại.");
+    return (w && isFinite(w.lat) && isFinite(w.lon)) ? [w.lat, w.lon] : null;
   }
-}
 
-function logoutCurrentAccount(silent = false) {
-  if (currentAccountId) {
-    try { localStorage.setItem(getAccountStorageKey(currentAccountId), JSON.stringify(state)); } catch (e) {}
-  }
-  currentAccountId = null;
-  currentAccountLabel = "";
-  currentUserRole = "GUEST";
-  currentSessionToken = "";
-  currentSessionExpiresAt = 0;
-  homeAdminKeyExpanded = false;
-  try { localStorage.removeItem(AUTH_ACTIVE_KEY); } catch (e) {}
-  updateAccountHeaderBadge();
-  if (!silent) showToast("Đã đăng xuất.");
-}
+  function parseDxfComprehensive(dxfText, fileName) {
+    const rawLines = String(dxfText || "").split(/\r?\n/);
+    const pairs = [];
+    for (let i = 0; i + 1 < rawLines.length; i += 2) {
+      const code = Number(String(rawLines[i]).trim());
+      const val = String(rawLines[i + 1]).trim();
+      if (!isNaN(code)) pairs.push([code, val]);
+    }
 
-function initActiveAccountSession() {
-  getOrCreateDeviceId();
-  try {
-    const rawAct = localStorage.getItem(AUTH_ACTIVE_KEY);
-    if (rawAct) {
-      const act = JSON.parse(rawAct);
-      if (act && act.accId) {
-        if (act.role === "ADMIN" && (!act.sessionToken || Number(act.expiresAt || 0) <= Date.now())) {
-          localStorage.removeItem(AUTH_ACTIVE_KEY);
-        } else {
-          currentAccountId = act.accId;
-          currentAccountLabel = act.label || act.accId;
-          currentUserRole = act.role || "PRO";
-          currentSessionToken = act.sessionToken || "";
-          currentSessionExpiresAt = Number(act.expiresAt || 0);
-          const rawUser = localStorage.getItem(getAccountStorageKey(currentAccountId));
-          if (rawUser) {
-            state = Object.assign(structuredClone(defaultState), JSON.parse(rawUser));
+    const layerId = "dxf_" + Date.now();
+    let segCount = 0;
+    let ptCount = 0;
+    let totalDist = 0;
+    const bounds = [];
+
+    const addSeg = (p1, p2, segName, dxfLayer) => {
+      if (!p1 || !p2) return;
+      const m = calcSegmentMetrics(p1, p2);
+      if (!isFinite(m.distM) || m.distM < 0.01) return;
+      totalDist += m.distM;
+      segCount += 1;
+      state.features.push({
+        id: `dxf_seg_${Date.now()}_${segCount}_${Math.random().toString(36).slice(2, 6)}`,
+        layerId,
+        geomType: "segment",
+        name: segName,
+        p1,
+        p2,
+        lengthM: m.distM,
+        azimuth: m.az,
+        vn1: m.vn1,
+        vn2: m.vn2,
+        color: "#38bdf8",
+        width: 3,
+        hideSegLabelOnMap: true,
+        project: getActiveProject().name,
+        categoryName: dxfLayer || "",
+        note: `Nạp từ DXF ${fileName}`,
+        createdAt: new Date().toLocaleString("vi-VN")
+      });
+    };
+
+    const addPt = (pt, ptName, dxfLayer, isTextLabel = false) => {
+      if (!pt) return;
+      const vn = wgs84ToVn2000(pt[0], pt[1]);
+      ptCount += 1;
+      state.features.push({
+        id: `dxf_pt_${Date.now()}_${ptCount}_${Math.random().toString(36).slice(2, 6)}`,
+        layerId,
+        geomType: "point",
+        name: ptName,
+        lat: pt[0],
+        lon: pt[1],
+        vnX: vn.x,
+        vnY: vn.y,
+        h: 0,
+        markerStyle: "dot",
+        isImportedText: isTextLabel,
+        project: getActiveProject().name,
+        categoryName: dxfLayer || "",
+        note: `Nạp từ DXF ${fileName}`,
+        createdAt: new Date().toLocaleString("vi-VN")
+      });
+    };
+
+    let idx = 0;
+    let entIndex = 0;
+    while (idx < pairs.length) {
+      const [code, val] = pairs[idx];
+      if (code === 0 && (
+        val === "LINE" || val === "LWPOLYLINE" || val === "POLYLINE" ||
+        val === "POINT" || val === "TEXT" || val === "MTEXT" ||
+        val === "CIRCLE" || val === "ARC"
+      )) {
+        const entType = val;
+        entIndex += 1;
+        idx += 1;
+
+        let dxfLayer = "";
+        let x1 = NaN, y1 = NaN, x2 = NaN, y2 = NaN;
+        let cx = NaN, cy = NaN, radius = NaN, startDeg = 0, endDeg = 360;
+        let flags = 0;
+        let textParts = [];
+        const polyPts = [];
+        let curX = NaN;
+
+        while (idx < pairs.length) {
+          const [gc, gv] = pairs[idx];
+          if (gc === 0 && gv !== "VERTEX") break;
+
+          if (gc === 8) dxfLayer = gv;
+
+          if (entType === "LINE") {
+            if (gc === 10) x1 = parseFloat(gv);
+            else if (gc === 20) y1 = parseFloat(gv);
+            else if (gc === 11) x2 = parseFloat(gv);
+            else if (gc === 21) y2 = parseFloat(gv);
+          } else if (entType === "POINT" || entType === "TEXT" || entType === "MTEXT") {
+            if (gc === 10) x1 = parseFloat(gv);
+            else if (gc === 20) y1 = parseFloat(gv);
+            else if (gc === 1 || gc === 3) textParts.push(gv);
+          } else if (entType === "CIRCLE" || entType === "ARC") {
+            if (gc === 10) cx = parseFloat(gv);
+            else if (gc === 20) cy = parseFloat(gv);
+            else if (gc === 40) radius = parseFloat(gv);
+            else if (gc === 50) startDeg = parseFloat(gv);
+            else if (gc === 51) endDeg = parseFloat(gv);
+          } else if (entType === "LWPOLYLINE") {
+            if (gc === 70) flags = parseInt(gv, 10) || 0;
+            else if (gc === 10) curX = parseFloat(gv);
+            else if (gc === 20 && !isNaN(curX)) {
+              const py = parseFloat(gv);
+              if (!isNaN(py)) polyPts.push([curX, py]);
+              curX = NaN;
+            }
+          } else if (entType === "POLYLINE") {
+            if (gc === 70) flags = parseInt(gv, 10) || 0;
+            if (gc === 0 && gv === "VERTEX") {
+              let vx = NaN, vy = NaN;
+              idx += 1;
+              while (idx < pairs.length) {
+                const [vc, vv] = pairs[idx];
+                if (vc === 0) break;
+                if (vc === 10) vx = parseFloat(vv);
+                else if (vc === 20) vy = parseFloat(vv);
+                idx += 1;
+              }
+              if (!isNaN(vx) && !isNaN(vy)) polyPts.push([vx, vy]);
+              continue;
+            }
+          }
+          idx += 1;
+        }
+
+        const baseName = `${fileName} #${entIndex}`;
+        if (entType === "LINE") {
+          const p1 = smartVnOrWgsToLatLng(x1, y1);
+          const p2 = smartVnOrWgsToLatLng(x2, y2);
+          if (p1 && p2) {
+            bounds.push(p1, p2);
+            addSeg(p1, p2, `${baseName} - Đoạn 1`, dxfLayer);
+          }
+        } else if (entType === "POINT") {
+          const pt = smartVnOrWgsToLatLng(x1, y1);
+          if (pt) {
+            bounds.push(pt);
+            addPt(pt, baseName, dxfLayer, false);
+          }
+        } else if (entType === "TEXT" || entType === "MTEXT") {
+          const pt = smartVnOrWgsToLatLng(x1, y1);
+          const txt = cleanAcadText(textParts.join(""));
+          if (pt && txt) {
+            bounds.push(pt);
+            addPt(pt, txt, dxfLayer, true);
+          }
+        } else if ((entType === "LWPOLYLINE" || entType === "POLYLINE") && polyPts.length >= 2) {
+          const lls = polyPts.map(([px, py]) => smartVnOrWgsToLatLng(px, py)).filter(Boolean);
+          if (lls.length >= 2) {
+            if ((flags & 1) === 1 && lls.length >= 3) {
+              lls.push(lls[0]);
+            }
+            lls.forEach(ll => bounds.push(ll));
+            for (let k = 0; k < lls.length - 1; k++) {
+              addSeg(lls[k], lls[k + 1], `${baseName} - Đoạn ${k + 1}`, dxfLayer);
+            }
+          }
+        } else if ((entType === "CIRCLE" || entType === "ARC") && !isNaN(cx) && !isNaN(cy) && !isNaN(radius) && radius > 0) {
+          const steps = 24;
+          const a0 = entType === "CIRCLE" ? 0 : (isNaN(startDeg) ? 0 : startDeg);
+          let a1 = entType === "CIRCLE" ? 360 : (isNaN(endDeg) ? 360 : endDeg);
+          if (a1 <= a0) a1 += 360;
+          const ringRaw = [];
+          for (let s = 0; s <= steps; s++) {
+            const ang = ((a0 + ((a1 - a0) * s) / steps) * Math.PI) / 180;
+            const ll = smartVnOrWgsToLatLng(cx + radius * Math.cos(ang), cy + radius * Math.sin(ang));
+            if (ll) ringRaw.push(ll);
+          }
+          if (ringRaw.length >= 2) {
+            ringRaw.forEach(ll => bounds.push(ll));
+            for (let k = 0; k < ringRaw.length - 1; k++) {
+              addSeg(ringRaw[k], ringRaw[k + 1], `${baseName} - Đoạn ${k + 1}`, dxfLayer);
+            }
           }
         }
+        continue;
       }
+      idx += 1;
     }
-  } catch (e) {}
-  updateAccountHeaderBadge();
-}
 
-function renderAdminKeyManagerModal() {
-  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) {
-    closeModal("adminKeyManagerModal");
-    showToast("Chỉ tài khoản Admin có phiên hợp lệ mới được mở bảng quản trị.");
-    return;
-  }
+    if (segCount === 0 && ptCount === 0) {
+      showToast(`Không tìm thấy đối tượng vẽ/text hợp lệ trong ${fileName}.`);
+      return;
+    }
 
-  const urlInp = document.getElementById("adminGasEndpointInput");
-  if (urlInp) urlInp.value = getGasWebAppUrl();
-
-  const reg = loadAuthRegistry();
-  const totalUsers = reg.length;
-  const activeKeys = reg.filter(u => u.status !== "LOCKED").length;
-  const totalLogins = reg.reduce((acc, u) => acc + (Number(u.loginCount) || 0), 0);
-
-  document.getElementById("adminKpiTotalUsers").textContent = String(totalUsers);
-  document.getElementById("adminKpiActiveKeys").textContent = String(activeKeys);
-  document.getElementById("adminKpiTotalLogins").textContent = String(totalLogins);
-
-  const tbody = document.getElementById("adminUsersTableTbody");
-  if (!tbody) return;
-  tbody.innerHTML = reg.map((u, idx) => {
-    const isLocked = u.status === "LOCKED";
-    return `
-      <tr>
-        <td>${idx + 1}</td>
-        <td>
-          <div style="font-weight:700;color:#f8fafc;">${u.displayName || "Người dùng"}</div>
-          <div style="font-size:11px;color:#94a3b8;">${u.org || ""} ${u.boundDeviceId ? "• Máy: " + u.boundDeviceId : "• Chưa gắn máy"}</div>
-        </td>
-        <td><span class="key-badge-pill">${u.maskedKey || "***"}</span></td>
-        <td><strong>${u.role || "PRO"}</strong></td>
-        <td class="num-col">${u.loginCount || 0}</td>
-        <td><span class="${isLocked ? "key-status-locked" : "key-status-active"}">${isLocked ? "Đã khóa" : "Hoạt động"}</span></td>
-        <td style="white-space:nowrap;">
-          <button class="mini-btn" title="Gỡ ràng buộc thiết bị" onclick="adminResetDeviceBinding('${u.id || ""}')">🔄</button>
-          <button class="mini-btn" title="${isLocked ? "Mở khóa Key" : "Khóa Key"}" onclick="toggleLockUserKey('${u.id || ""}')">${isLocked ? "🔓" : "🔒"}</button>
-        </td>
-      </tr>
-    `;
-  }).join("");
-}
-
-function saveGasEndpointConfig() {
-  const url = document.getElementById("adminGasEndpointInput")?.value.trim() || "";
-  try { localStorage.setItem(GAS_URL_STORAGE_KEY, url); } catch (e) {}
-  document.getElementById("adminGasSyncStatus").textContent = url
-    ? "Trạng thái: Đã lưu URL máy chủ xác thực."
-    : "Trạng thái: Đang dùng URL mặc định.";
-  if (isAdminSessionValid()) syncUsersFromGoogleSheets();
-  else showToast("Đã lưu URL máy chủ.");
-}
-
-async function adminGenerateAndAssignKey() {
-  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
-  const name = document.getElementById("adminNewKeyName")?.value.trim();
-  const contact = document.getElementById("adminNewKeyContact")?.value.trim();
-  const role = document.getElementById("adminNewKeyRole")?.value || "PRO";
-  if (!name || !contact) {
-    showToast("Vui lòng nhập Họ tên và thông tin người nhận Key.");
-    return;
-  }
-  try {
-    const resp = await callAuthServer("admin_create_key", {
-      displayName: name,
-      identifier: contact,
-      org: contact,
-      role
+    state.layers.push({
+      id: layerId,
+      name: `${fileName} (${segCount} đoạn, ${ptCount} điểm/text)`,
+      type: "Dữ liệu DXF",
+      visible: true,
+      opacity: 100,
+      color: "#38bdf8",
+      width: 3,
+      fillColor: "#10b981",
+      labelSize: 11,
+      showSegLength: false
     });
-    if (resp.keyCode) {
-      navigator.clipboard?.writeText(`Mã Key của ${name}: ${resp.keyCode}`);
-      showToast(`Đã tạo Key cho ${name} & sao chép mã!`);
+
+    state.selectedQuickLayerId = layerId;
+    saveAppState();
+    if (typeof renderAllVectorFeaturesNow === "function") {
+      renderAllVectorFeaturesNow();
+    } else if (typeof renderAllVectorFeatures === "function") {
+      renderAllVectorFeatures();
     }
-    document.getElementById("adminNewKeyName").value = "";
-    document.getElementById("adminNewKeyContact").value = "";
-    await syncUsersFromGoogleSheets();
-  } catch (err) {
-    showToast(err.message || "Không thể tạo Key mới.");
-  }
-}
 
-async function adminResetDeviceBinding(userId) {
-  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
-  try {
-    await callAuthServer("admin_reset_device", { targetId: userId });
-    showToast("Đã gỡ ràng buộc thiết bị trên máy chủ.");
-    await syncUsersFromGoogleSheets();
-  } catch (err) {
-    showToast(err.message || "Lỗi gỡ ràng buộc thiết bị.");
-  }
-}
-
-async function toggleLockUserKey(userId) {
-  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
-  try {
-    await callAuthServer("admin_toggle_status", { targetId: userId });
-    showToast("Đã đổi trạng thái Key trên máy chủ.");
-    await syncUsersFromGoogleSheets();
-  } catch (err) {
-    showToast(err.message || "Lỗi đổi trạng thái Key.");
-  }
-}
-
-async function syncUsersFromGoogleSheets() {
-  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
-  try {
-    const data = await callAuthServer("admin_list_users", {});
-    if (Array.isArray(data.users)) {
-      saveAuthRegistry(data.users);
-      renderAdminKeyManagerModal();
-      showToast(`Đã đồng bộ ${data.users.length} người dùng từ máy chủ!`);
+    if (bounds.length > 0 && typeof map !== "undefined" && map) {
+      try {
+        map.fitBounds(L.latLngBounds(bounds), { padding: [35, 35] });
+      } catch (e) {}
     }
-  } catch (err) {
-    showToast(err.message || "Không tải được danh sách từ máy chủ.");
-  }
-}
 
-function exportUsersRegistryCsv() {
-  const reg = loadAuthRegistry();
-  const lines = ["STT,ID,Ho_Ten,Don_Vi,Key_Che,Quyen,Trang_Thai,Thiet_Bi,So_Luot_Mo"];
-  reg.forEach((u, i) => {
-    lines.push(`${i + 1},"${u.id || ""}","${(u.displayName || "").replace(/"/g, '""')}","${(u.org || "").replace(/"/g, '""')}","${u.maskedKey || "***"}","${u.role || "PRO"}","${u.status || "ACTIVE"}","${u.boundDeviceId || ""}",${u.loginCount || 0}`);
-  });
-  const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = `QUAN_LY_PD_GIS_Users_${new Date().toISOString().slice(0, 10)}.csv`;
-  a.click();
-  showToast("Đã xuất danh sách CSV.");
-}
-
-(function bindGuestFeatureTeasers() {
-  const lockedModals = new Set([
-    "projectStatsModal",
-    "layersModal",
-    "imageOverlayModal",
-    "wmsLayerModal",
-    "geomShapeModal",
-    "bufferZoneModal",
-    "parcelModal"
-  ]);
-
-  const _origOpenModalSec = window.openModal;
-  if (typeof _origOpenModalSec === "function") {
-    window.openModal = function(id) {
-      if (id === "adminKeyManagerModal" && (!enforceSessionExpiryCheck() || !isAdminSessionValid())) {
-        showToast("Chỉ tài khoản Admin có phiên hợp lệ mới được mở mục Quản trị Key.");
-        return;
-      }
-      if (isGuestWithoutKey() && lockedModals.has(id)) {
-        promptKeyTeaser("Tính năng nâng cao");
-        return;
-      }
-      return _origOpenModalSec.apply(this, arguments);
-    };
+    showToast(`Đã nạp ${fileName}: ${segCount} đoạn (${formatLength(totalDist)}) & ${ptCount} mốc/text!`);
   }
 
-  const _origToggleSnap = window.toggleSnapToStart;
-  if (typeof _origToggleSnap === "function") {
-    window.toggleSnapToStart = function() {
-      if (isGuestWithoutKey()) {
-        promptKeyTeaser("Bắt điểm đầu & đường nét hiện hữu");
-        return;
+  window.handleImportGisFile = async function(event) {
+    const inputEl = event && event.target;
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) return;
+
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    if (ext === "dxf") {
+      if (_dxfLock) return;
+      _dxfLock = true;
+      showToast(`Đang nạp & xử lý tệp DXF ${file.name}...`);
+      try {
+        const txt = await file.text();
+        parseDxfComprehensive(txt, file.name);
+      } catch (err) {
+        showToast("Lỗi đọc file DXF: " + (err && err.message ? err.message : "định dạng không hỗ trợ"));
+      } finally {
+        _dxfLock = false;
+        if (inputEl) inputEl.value = "";
       }
-      return _origToggleSnap.apply(this, arguments);
-    };
-  }
+      return;
+    }
 
-  const _origToggleSegLbl = window.toggleQuickSegLabels;
-  if (typeof _origToggleSegLbl === "function") {
-    window.toggleQuickSegLabels = function() {
-      if (isGuestWithoutKey()) {
-        promptKeyTeaser("Nhãn kích thước từng đoạn (m)");
-        return;
-      }
-      return _origToggleSegLbl.apply(this, arguments);
-    };
-  }
-
-  const _origStartDrawing = window.startDrawing;
-  if (typeof _origStartDrawing === "function") {
-    window.startDrawing = function(mode) {
-      if (isGuestWithoutKey() && mode === "polygon") {
-        promptKeyTeaser("Vẽ Vùng / Ranh giới thửa");
-        return;
-      }
-      return _origStartDrawing.apply(this, arguments);
-    };
-  }
-
-  setInterval(enforceSessionExpiryCheck, 60000);
-})();
-
-const _origSaveAppStateAsync = saveAppStateAsync;
-saveAppStateAsync = async function() {
-  await _origSaveAppStateAsync();
-  if (currentAccountId) {
+    // Các định dạng khác (KMZ, KML, GeoJSON, GPX, CSV/TXT)
     try {
-      localStorage.setItem(getAccountStorageKey(currentAccountId), JSON.stringify(state));
-    } catch (e) {}
-  }
-};
+      let kmlText = "";
+      if (ext === "kmz") {
+        const zip = await JSZip.loadAsync(file);
+        const kmlFile = Object.values(zip.files).find(f => f.name.toLowerCase().endsWith(".kml"));
+        if (!kmlFile) throw new Error("Không tìm thấy file KML bên trong gói KMZ.");
+        kmlText = await kmlFile.async("string");
+        parseAndExplodeKml(kmlText, file.name);
+      } else if (ext === "kml") {
+        kmlText = await file.text();
+        parseAndExplodeKml(kmlText, file.name);
+      } else if (ext === "geojson" || ext === "json") {
+        const jsonObj = JSON.parse(await file.text());
+        parseAndExplodeGeoJson(jsonObj, file.name);
+      } else if (ext === "gpx") {
+        parseAndExplodeGpx(await file.text(), file.name);
+      } else if (ext === "csv" || ext === "txt") {
+        const txt = await file.text();
+        document.getElementById("parcelCoordsInput").value = txt;
+        openModal("parcelModal");
+        renderParsedCoordTable();
+        showToast("Đã nạp tọa độ từ tệp văn bản vào bảng ranh giới.");
+      }
+    } catch (err) {
+      showToast("Lỗi đọc tệp: " + err.message);
+    } finally {
+      if (inputEl) inputEl.value = "";
+    }
+  };
+})();
 </script>
+
+
+<script>
+/* ============================================================================
+   FIX NẠP FILE PDF TRỰC TIẾP TỪ NÚT NẠP FILE (gisFileInput) LÊN BẢN ĐỒ:
+   - Nhận file .pdf ngay khi chọn ở menu Nạp file (không cần mở riêng modal ảnh trước)
+   - Render trang PDF bằng PDF.js (kèm fallback Canvas/Image nếu PDF.js chậm)
+   - Tự căn tọa độ VN-2000 theo khung bản đồ hiện tại & phủ trực tiếp lên bản đồ
+============================================================================ */
+(function fixDirectPdfFileImport() {
+  async function loadPdfJsIfNeeded() {
+    if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === "function") {
+      if (window.pdfjsLib.GlobalWorkerOptions && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      }
+      return window.pdfjsLib;
+    }
+    await new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[data-pdfjs-loader="1"]');
+      if (existing) {
+        existing.addEventListener("load", () => resolve());
+        existing.addEventListener("error", () => reject(new Error("Không tải được PDF.js")));
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+      s.async = true;
+      s.setAttribute("data-pdfjs-loader", "1");
+      s.onload = () => {
+        if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        }
+        resolve();
+      };
+      s.onerror = () => reject(new Error("Không thể tải thư viện PDF.js từ CDN."));
+      document.head.appendChild(s);
+    });
+    return window.pdfjsLib;
+  }
+
+  async function renderPdfToOverlayDataUrl(file, pageNum = 1, scale = 1.8) {
+    const pdfjs = await loadPdfJsIfNeeded();
+    if (!pdfjs || typeof pdfjs.getDocument !== "function") {
+      throw new Error("Thư viện đọc PDF chưa sẵn sàng.");
+    }
+    const buf = await file.arrayBuffer();
+    const doc = await pdfjs.getDocument({ data: buf }).promise;
+    const targetPage = Math.max(1, Math.min(Number(pageNum) || 1, doc.numPages || 1));
+    const page = await doc.getPage(targetPage);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    const ctx = canvas.getContext("2d");
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    return {
+      dataUrl: canvas.toDataURL("image/jpeg", 0.9),
+      totalPages: doc.numPages,
+      pageUsed: targetPage
+    };
+  }
+
+  async function importPdfFileDirectlyToMap(file) {
+    const baseName = (file.name || "Ban_ve_PDF").replace(/\.[^/.]+$/, "");
+    let pageNum = 1;
+    const pageInp = document.getElementById("imgPdfPageNumber");
+    if (pageInp && pageInp.value) {
+      pageNum = parseInt(pageInp.value, 10) || 1;
+    }
+
+    showToast(`⏳ Đang nạp & hiển thị file PDF "${file.name}" lên bản đồ...`);
+
+    let rendered;
+    try {
+      rendered = await renderPdfToOverlayDataUrl(file, pageNum, 1.8);
+    } catch (err) {
+      showToast("Lỗi đọc file PDF: " + (err && err.message ? err.message : "file PDF không hợp lệ"));
+      return;
+    }
+
+    const b = map.getBounds();
+    const swLatLng = [b.getSouthWest().lat, b.getSouthWest().lng];
+    const neLatLng = [b.getNorthEast().lat, b.getNorthEast().lng];
+
+    if (!Array.isArray(state.imageOverlays)) state.imageOverlays = [];
+    const newOverlay = {
+      id: "pdf_lyr_" + Date.now(),
+      name: `${baseName} (PDF tr.${rendered.pageUsed}/${rendered.totalPages})`,
+      dataUrl: rendered.dataUrl,
+      swLatLng,
+      neLatLng,
+      opacity: 85,
+      visible: true
+    };
+    state.imageOverlays.push(newOverlay);
+
+    if (typeof saveAppState === "function") saveAppState();
+    if (typeof renderExternalOverlaysAndServices === "function") renderExternalOverlaysAndServices();
+    if (document.getElementById("layersModal")?.classList.contains("open") && typeof renderLayersModal === "function") {
+      renderLayersModal();
+    }
+
+    map.fitBounds([swLatLng, neLatLng], { padding: [20, 20] });
+    showToast(`✅ Đã nạp file PDF "${file.name}" (trang ${rendered.pageUsed}/${rendered.totalPages}) lên bản đồ!`);
+  }
+
+  const _prevImportHandler = window.handleImportGisFile;
+  window.handleImportGisFile = async function(event) {
+    const inputEl = event && event.target;
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file) {
+      if (typeof _prevImportHandler === "function") return _prevImportHandler(event);
+      return;
+    }
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const isPdf = ext === "pdf" || file.type === "application/pdf";
+    if (isPdf) {
+      try {
+        await importPdfFileDirectlyToMap(file);
+      } finally {
+        if (inputEl) inputEl.value = "";
+      }
+      return;
+    }
+    if (typeof _prevImportHandler === "function") {
+      return _prevImportHandler(event);
+    }
+  };
+})();
+</script>
+
+
+<script>
+/* ============================================================================
+   CĂN CHỈNH LẠI TỌA ĐỘ GÓC TÂY-NAM & ĐÔNG-BẮC THEO HỆ VN-2000 CHO LỚP PDF / ẢNH PHỦ
+   - Tự thêm nút "📐 VN-2000" trên từng lớp phủ ảnh/PDF trong mục "Quản lý các lớp dữ liệu"
+   - Cho phép nhập/sửa trực tiếp X(E), Y(N) góc Tây-Nam & Đông-Bắc theo hệ chiếu VN-2000 hiện hành
+     (hoặc lấy khung hiện tại / di chuyển tịnh tiến ΔX, ΔY) và cập nhật tức thì lên bản đồ
+============================================================================ */
+(function initPdfVn2000BoundsCalibrator() {
+  let _calibOverlayId = null;
+
+  function ensureCalibModal() {
+    if (document.getElementById("pdfVn2000CalibModal")) return;
+    const div = document.createElement("div");
+    div.className = "modal-backdrop";
+    div.id = "pdfVn2000CalibModal";
+    div.innerHTML = `
+      <div class="modal-card" style="max-width:480px;">
+        <div class="modal-head">
+          <span class="modal-title" id="pdfCalibModalTitle">📐 Căn Chỉnh Tọa Độ VN-2000 (PDF / Ảnh)</span>
+          <button class="close-x" onclick="closeModal('pdfVn2000CalibModal')">✕</button>
+        </div>
+        <div style="font-size:11.5px;color:#38bdf8;margin-bottom:8px;">
+          Hệ chiếu đang áp dụng: <strong id="pdfCalibCrsName">VN-2000</strong>
+        </div>
+        <div class="grid-2 form-group">
+          <div>
+            <label class="form-label">X(E) Tây-Nam (m):</label>
+            <input type="number" step="0.001" id="pdfCalibSwX" class="form-input" />
+          </div>
+          <div>
+            <label class="form-label">Y(N) Tây-Nam (m):</label>
+            <input type="number" step="0.001" id="pdfCalibSwY" class="form-input" />
+          </div>
+        </div>
+        <div class="grid-2 form-group">
+          <div>
+            <label class="form-label">X(E) Đông-Bắc (m):</label>
+            <input type="number" step="0.001" id="pdfCalibNeX" class="form-input" />
+          </div>
+          <div>
+            <label class="form-label">Y(N) Đông-Bắc (m):</label>
+            <input type="number" step="0.001" id="pdfCalibNeY" class="form-input" />
+          </div>
+        </div>
+        <div class="grid-2 form-group" style="margin-bottom:8px;">
+          <div>
+            <label class="form-label">Dịch chuyển nhanh ΔX (m):</label>
+            <input type="number" step="0.01" id="pdfCalibShiftX" class="form-input" value="0" />
+          </div>
+          <div>
+            <label class="form-label">Dịch chuyển nhanh ΔY (m):</label>
+            <input type="number" step="0.01" id="pdfCalibShiftY" class="form-input" value="0" />
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <button type="button" class="mini-btn" onclick="applyPdfShiftDelta()">↔️ Cộng ΔX, ΔY</button>
+          <button type="button" class="mini-btn" onclick="fillPdfCalibFromCurrentView()">🖼️ Lấy khung màn hình</button>
+          <button type="button" class="mini-btn" onclick="closeModal('pdfVn2000CalibModal'); openModal('crsModal');">🌐 Đổi hệ chiếu</button>
+        </div>
+        <button type="button" class="btn-primary" style="background:#10b981;" onclick="savePdfVn2000Calibration()">✓ Áp dụng & Cập nhật lên bản đồ</button>
+      </div>
+    `;
+    document.body.appendChild(div);
+  }
+
+  window.openPdfVn2000Calibrator = function(overlayId) {
+    ensureCalibModal();
+    if (!Array.isArray(state.imageOverlays)) return;
+    const item = state.imageOverlays.find(x => x.id === overlayId);
+    if (!item) {
+      showToast("Không tìm thấy lớp PDF/ảnh cần căn chỉnh.");
+      return;
+    }
+    _calibOverlayId = overlayId;
+
+    const b = (Array.isArray(item.swLatLng) && Array.isArray(item.neLatLng))
+      ? L.latLngBounds([item.swLatLng, item.neLatLng])
+      : map.getBounds();
+
+    const swVn = wgs84ToVn2000(b.getSouthWest().lat, b.getSouthWest().lng);
+    const neVn = wgs84ToVn2000(b.getNorthEast().lat, b.getNorthEast().lng);
+
+    document.getElementById("pdfCalibModalTitle").textContent = `📐 Căn tọa độ VN-2000: ${item.name}`;
+    document.getElementById("pdfCalibCrsName").textContent = (state.activeCrs && state.activeCrs.name) || "VN-2000";
+    document.getElementById("pdfCalibSwX").value = swVn.x.toFixed(3);
+    document.getElementById("pdfCalibSwY").value = swVn.y.toFixed(3);
+    document.getElementById("pdfCalibNeX").value = neVn.x.toFixed(3);
+    document.getElementById("pdfCalibNeY").value = neVn.y.toFixed(3);
+    document.getElementById("pdfCalibShiftX").value = "0";
+    document.getElementById("pdfCalibShiftY").value = "0";
+
+    openModal("pdfVn2000CalibModal");
+  };
+
+  window.applyPdfShiftDelta = function() {
+    const dx = parseFloat(document.getElementById("pdfCalibShiftX")?.value) || 0;
+    const dy = parseFloat(document.getElementById("pdfCalibShiftY")?.value) || 0;
+    const swXEl = document.getElementById("pdfCalibSwX");
+    const swYEl = document.getElementById("pdfCalibSwY");
+    const neXEl = document.getElementById("pdfCalibNeX");
+    const neYEl = document.getElementById("pdfCalibNeY");
+    if (!swXEl || !swYEl || !neXEl || !neYEl) return;
+
+    swXEl.value = ((parseFloat(swXEl.value) || 0) + dx).toFixed(3);
+    swYEl.value = ((parseFloat(swYEl.value) || 0) + dy).toFixed(3);
+    neXEl.value = ((parseFloat(neXEl.value) || 0) + dx).toFixed(3);
+    neYEl.value = ((parseFloat(neYEl.value) || 0) + dy).toFixed(3);
+    showToast(`Đã cộng dịch chuyển ΔX=${dx}, ΔY=${dy} m.`);
+  };
+
+  window.fillPdfCalibFromCurrentView = function() {
+    const b = map.getBounds();
+    const sw = wgs84ToVn2000(b.getSouthWest().lat, b.getSouthWest().lng);
+    const ne = wgs84ToVn2000(b.getNorthEast().lat, b.getNorthEast().lng);
+    document.getElementById("pdfCalibSwX").value = sw.x.toFixed(3);
+    document.getElementById("pdfCalibSwY").value = sw.y.toFixed(3);
+    document.getElementById("pdfCalibNeX").value = ne.x.toFixed(3);
+    document.getElementById("pdfCalibNeY").value = ne.y.toFixed(3);
+    showToast("Đã lấy tọa độ VN-2000 theo khung bản đồ hiện tại.");
+  };
+
+  window.savePdfVn2000Calibration = function() {
+    if (!_calibOverlayId || !Array.isArray(state.imageOverlays)) return;
+    const item = state.imageOverlays.find(x => x.id === _calibOverlayId);
+    if (!item) return;
+
+    const swX = parseFloat(document.getElementById("pdfCalibSwX")?.value);
+    const swY = parseFloat(document.getElementById("pdfCalibSwY")?.value);
+    const neX = parseFloat(document.getElementById("pdfCalibNeX")?.value);
+    const neY = parseFloat(document.getElementById("pdfCalibNeY")?.value);
+
+    if ([swX, swY, neX, neY].some(isNaN)) {
+      showToast("Vui lòng nhập đầy đủ tọa độ X(E), Y(N) hợp lệ.");
+      return;
+    }
+
+    const swWgs = vn2000ToWgs84(swX, swY);
+    const neWgs = vn2000ToWgs84(neX, neY);
+
+    item.swLatLng = [swWgs.lat, swWgs.lon];
+    item.neLatLng = [neWgs.lat, neWgs.lon];
+
+    if (typeof runtimeImageOverlays !== "undefined" && runtimeImageOverlays.has(item.id)) {
+      const oldOv = runtimeImageOverlays.get(item.id);
+      try { if (oldOv && map.hasLayer(oldOv)) map.removeLayer(oldOv); } catch (e) {}
+      runtimeImageOverlays.delete(item.id);
+    }
+
+    if (typeof saveAppState === "function") saveAppState();
+    if (typeof renderExternalOverlaysAndServices === "function") renderExternalOverlaysAndServices();
+    if (document.getElementById("layersModal")?.classList.contains("open") && typeof renderLayersModal === "function") {
+      renderLayersModal();
+    }
+
+    closeModal("pdfVn2000CalibModal");
+    map.fitBounds([[swWgs.lat, swWgs.lon], [neWgs.lat, neWgs.lon]], { padding: [25, 25] });
+    showToast(`✅ Đã cập nhật tọa độ VN-2000 cho "${item.name}"!`);
+  };
+
+  const _origRenderLayersModal = window.renderLayersModal;
+  if (typeof _origRenderLayersModal === "function") {
+    window.renderLayersModal = function() {
+      _origRenderLayersModal.apply(this, arguments);
+      const container = document.getElementById("layersListContainer");
+      const overlays = Array.isArray(state.imageOverlays) ? state.imageOverlays : [];
+      if (!container || overlays.length === 0) return;
+
+      const cards = container.querySelectorAll(".layer-item-card");
+      cards.forEach((card) => {
+        const titleEl = card.querySelector("div > div");
+        if (!titleEl) return;
+        const txt = titleEl.textContent || "";
+        const matched = overlays.find(ov => ov.name && txt.includes(ov.name));
+        if (!matched || card.querySelector("[data-pdf-calib-btn='1']")) return;
+
+        const firstBtn = card.querySelector("button.mini-btn");
+        if (firstBtn && firstBtn.parentNode) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mini-btn";
+          btn.setAttribute("data-pdf-calib-btn", "1");
+          btn.style.cssText = "background:#0284c7;color:#fff;border:0;font-weight:700;";
+          btn.title = "Căn chỉnh lại tọa độ góc Tây-Nam & Đông-Bắc theo VN-2000";
+          btn.textContent = "📐 VN-2000";
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            window.openPdfVn2000Calibrator(matched.id);
+          };
+          firstBtn.insertAdjacentElement("beforebegin", btn);
+        }
+      });
+    };
+  }
+})();
+</script>
+
 </body>
+
+
 </html>
