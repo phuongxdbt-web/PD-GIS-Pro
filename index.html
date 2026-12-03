@@ -91,7 +91,6 @@
       stroke: #ffffff;
     }
 
-    
     /* Nhãn tên mốc & text đính kèm: bỏ khung đóng hộp để giãn size tự do theo từng layer */
     .point-permanent-label {
       background: transparent;
@@ -850,6 +849,7 @@
     }
     .key-status-active { color: #34d399; font-weight: 800; }
     .key-status-locked { color: #f87171; font-weight: 800; }
+    .key-status-pending { color: #fbbf24; font-weight: 800; }
     .contact-card-box {
       background: rgba(15, 23, 42, 0.85);
       border: 1px solid rgba(251, 191, 36, 0.45);
@@ -859,7 +859,6 @@
       font-size: 12px;
       line-height: 1.5;
     }
-
 
     /* Tối ưu GPU Desktop: Tắt backdrop-filter blur gây nghẽn trình kết xuất phần mềm trên Windows */
     @media (hover: hover) and (pointer: fine), (min-width: 768px) {
@@ -877,7 +876,7 @@
       }
     }
 
-      /* Bảng điều khiển Nhấn ghim & Dẫn đường (#pinNavBar) */
+    /* Bảng điều khiển Nhấn ghim & Dẫn đường (#pinNavBar) */
     #pinNavBar {
       position: fixed;
       bottom: calc(env(safe-area-inset-bottom, 10px) + 198px);
@@ -976,8 +975,7 @@
       overflow: hidden;
       padding-bottom: 10px;
     }
-
-</style>
+  </style>
 </head>
 <body>
 <div id="appShell">
@@ -1057,11 +1055,11 @@
   <div class="top-bar">
     <div class="top-left-group">
       <button class="icon-btn" style="width:32px;height:32px;" title="Mở menu chính" onclick="openDrawer()">☰</button>
-      <button class="account-pill-btn" id="headerAccountBtn" onclick="openAuthGateModal()" title="Đăng nhập bằng Key / Xin cấp Key tự động">
+      <button class="account-pill-btn" id="headerAccountBtn" onclick="openAuthGateModal()" title="Đăng nhập bằng Key / Xin cấp Key qua Zalo">
         🔑 Nhập Key
       </button>
       <button class="icon-btn" id="btnToggleAdminKeyPill" style="display:none;width:28px;height:28px;font-size:12px;border-color:rgba(251,191,36,0.55);color:#fbbf24;" title="Ẩn / Hiện nhanh nút Quản trị Key" onclick="toggleHomeAdminKeyVisibility()">👑</button>
-      <button class="admin-crown-btn" id="headerAdminKeyBtn" style="display:none;" onclick="openModal('adminKeyManagerModal')" title="Quản trị Key & Thống kê người dùng Google Sheets">
+      <button class="admin-crown-btn" id="headerAdminKeyBtn" style="display:none;" onclick="openModal('adminKeyManagerModal')" title="Quản trị Key & Thống kê người dùng">
         QL Key
       </button>
     </div>
@@ -1149,11 +1147,11 @@
     </div>
   </div>
 
-  <!-- Thanh chỉnh độ mờ & cài đặt nhanh theo lớp đang chọn (Hỗ trợ 2 bước: Thu nửa thanh & Ẩn hẳn) -->
+  <!-- Thanh chỉnh độ mờ & cài đặt nhanh theo lớp đang chọn -->
   <div id="quickSelectedLayerBar">
     <select id="quickLayerSelect" title="Chọn lớp cần chỉnh" onchange="onQuickLayerSelectChange(this.value)"></select>
     <button class="mini-btn quick-extra-action" style="padding:4px 6px;background:#0f766e;color:#fff;border:0;" title="Thêm nhanh đối tượng vào lớp đang chọn" onclick="quickAddFeatureToSelectedLayer()">＋</button>
-    <button id="btnHalfHideQuickBar" class="mini-btn" style="padding:4px 6px;font-size:11px;color:#38bdf8;font-weight:800;" type="button" title="Bước 1: Thu nửa thanh (giữ lại nút lõi & kéo độ mờ)" onclick="toggleHalfHideQuickLayerBar()">◧</button>
+    <button id="btnHalfHideQuickBar" class="mini-btn" style="padding:4px 6px;font-size:11px;color:#38bdf8;font-weight:800;" type="button" title="Bước 1: Thu nửa thanh" onclick="toggleHalfHideQuickLayerBar()">◧</button>
     <button class="mini-btn quick-extra-action" style="padding:4px 6px;" title="Bay tới lớp đang chọn" onclick="flyToSelectedQuickLayer()">🔍</button>
     <button id="quickLayerEyeBtn" class="mini-btn" style="padding:4px 6px;" type="button" title="Ẩn / Hiện nhanh lớp đang chọn" onclick="toggleQuickSelectedLayerVisibility()">👁️</button>
     <button class="mini-btn" style="padding:4px 6px;" type="button" title="Cài đặt màu, độ rộng nét, cỡ chữ theo lớp đang chọn" onclick="openSelectedQuickLayerStyle()">⚙️</button>
@@ -1161,7 +1159,6 @@
     <button class="mini-btn quick-extra-action" style="padding:4px 6px;color:#f87171;" type="button" title="Xóa lớp đang chọn vào thùng rác" onclick="deleteSelectedQuickLayerWithConfirm()">🗑️</button>
     <input type="range" id="quickLayerOpacitySlider" min="0" max="100" value="100" style="flex:1;margin:0;min-width:64px;" oninput="onQuickLayerOpacityInput(this.value)" />
     <span id="quickLayerOpacityVal" style="font-size:11px;font-weight:800;color:#38bdf8;min-width:30px;text-align:right;">100%</span>
-    
     <button class="mini-btn" style="padding:4px 6px;font-size:11px;color:#fbbf24;font-weight:800;" type="button" title="Bước 2: Ẩn hẳn thanh lớp vào trong" onclick="setQuickLayerSliderHidden(true)">✕</button>
   </div>
 
@@ -1264,7 +1261,7 @@
   <div class="drawer-panel">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <div>
-        <div style="font-size:16px;font-weight:800;color:#38bdf8;">PD GIS PRO 1.2.4</div>
+        <div style="font-size:16px;font-weight:800;color:#38bdf8;">PD GIS PRO 1.2.5</div>
         <div style="font-size:11px;color:#94a3b8;">Phương Đông Trắc địa & GIS</div>
       </div>
       <button class="close-x" onclick="closeDrawer()">✕</button>
@@ -1286,8 +1283,8 @@
     <div class="menu-item" onclick="closeDrawer(); openModal('fieldSchemaModal')"><span>📝 Cấu trúc dữ liệu & Trường thuộc tính</span><span>›</span></div>
     <div class="menu-item" onclick="closeDrawer(); openModal('tagsModal')"><span>🏷️ Quản lý nhãn thẻ</span><span>›</span></div>
 
-    <div class="menu-section-title">3. Quản lý Key, Người dùng & Google Sheets</div>
-    <div class="menu-item" onclick="closeDrawer(); openAuthGateModal()"><span>🔑 Cổng nhập Key & Xin cấp Key tự động</span><span>›</span></div>
+    <div class="menu-section-title">3. Quản lý Key, Người dùng & Cấp Key Zalo</div>
+    <div class="menu-item" onclick="closeDrawer(); openAuthGateModal()"><span>🔑 Cổng nhập Key & Yêu cầu cấp Key Zalo</span><span>›</span></div>
 
     <div class="menu-section-title">4. Viễn thám, UAV & Xuất dữ liệu</div>
     <div class="menu-item" onclick="closeDrawer(); openModal('satelliteModal')"><span>🛰️ Tìm ảnh vệ tinh (Sentinel-2)</span><span>›</span></div>
@@ -1299,10 +1296,11 @@
   </div>
 </div>
 
-<!-- Input ẩn -->
-<input type="file" id="gisFileInput" accept=".kmz,.kml,.geojson,.json,.gpx,.dxf,.csv,.txt,.pdf,application/pdf" style="display:none" onchange="handleImportGisFile(event)" />
+<!-- Input ẩn (bổ sung đầy đủ MIME type KMZ/ZIP cho iOS) -->
+<input type="file" id="gisFileInput" accept=".kmz,.kml,.geojson,.json,.gpx,.dxf,.csv,.txt,.pdf,application/pdf,application/vnd.google-earth.kmz,application/zip,application/x-zip-compressed" style="display:none" onchange="handleImportGisFile(event)" />
 <input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="handleRestoreJson(event)" />
 <input type="file" id="ocrImageInput" accept="image/*" style="display:none" onchange="handleOcrImageFile(event)" />
+<input type="file" id="adminRestoreUsersJsonInput" accept=".json" style="display:none" onchange="handleAdminRestoreUsersJsonFile(event)" />
 
 <!-- ===================================================================== -->
 <!-- MODAL BẢNG THỐNG KÊ TỔNG HỢP THEO TỪNG DỰ ÁN (CHIỀU DÀI / DIỆN TÍCH / MỐC) -->
@@ -1636,7 +1634,7 @@
 
     <div id="convBatchBox" style="display:none;">
       <div class="form-group">
-        <label class="form-label">Nhập danh sách (mỗi dòng 1 cặp số: X, Y hoặc Lat, Lon):</label>
+        <label class="form-label">Nhập danh sách (mỗi dòng 1 cặp: X, Y hoặc Lat, Lon):</label>
         <textarea id="convBatchInput" class="form-textarea" placeholder="536350.12, 1208250.45&#10;536410.50, 1208260.10"></textarea>
       </div>
       <div class="grid-2">
@@ -2268,20 +2266,20 @@
   </div>
 </div>
 
-<!-- Modal Cổng Kích Hoạt Key Riêng & Xin Cấp Key Tự Động (v1.2.4) -->
+<!-- Modal Cổng Kích Hoạt Key Riêng & Yêu Cầu Cấp Key Qua Zalo -->
 <div id="authGateModal">
   <div class="auth-card" style="max-width:480px;max-height:92vh;overflow-y:auto;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <div>
-        <div style="font-size:16px;font-weight:900;color:#38bdf8;">PD GIS PRO 1.2.4 • CỔNG KÍCH HOẠT KEY</div>
-        <div style="font-size:11.5px;color:#94a3b8;">Mỗi người dùng sử dụng 1 Mã Key riêng • Tách biệt dữ liệu</div>
+        <div style="font-size:16px;font-weight:900;color:#38bdf8;">PD GIS PRO 1.2.5 • CỔNG KÍCH HOẠT KEY</div>
+        <div style="font-size:11.5px;color:#94a3b8;">1 Key = 1 thiết bị • Cấp Key trực tiếp qua Zalo</div>
       </div>
       <button class="close-x" id="btnCloseAuthModal" onclick="closeAuthGateModal()" title="Đóng">✕</button>
     </div>
 
     <div class="chip-list" style="margin-bottom:12px;">
       <span class="chip active" id="tabHaveKey" onclick="switchAuthTab('have_key')">🔑 Đã có Key (Đăng nhập)</span>
-      <span class="chip" id="tabRequestKey" onclick="switchAuthTab('request_key')">📩 Xin cấp Key tự động</span>
+      <span class="chip" id="tabRequestKey" onclick="switchAuthTab('request_key')">💬 Yêu cầu cấp Key Zalo</span>
     </div>
 
     <!-- TAB 1: NHẬP KEY ĐÃ CÓ -->
@@ -2291,17 +2289,17 @@
         <input type="text" id="authKeyCodeInput" class="form-input" style="font-family:ui-monospace,monospace;text-transform:uppercase;font-weight:800;letter-spacing:0.6px;" placeholder="VD: PDGIS-PRO-XXXX-XXXX" />
       </div>
       <div class="form-group">
-        <label class="form-label">Email hoặc Số điện thoại đi kèm (để đối chiếu):</label>
-        <input type="text" id="authIdentifierInput" class="form-input" placeholder="VD: 0912345678 hoặc email@gmail.com" />
+        <label class="form-label">Số Zalo / SĐT hoặc Email đi kèm:</label>
+        <input type="text" id="authIdentifierInput" class="form-input" placeholder="VD: 0989899905 hoặc email@gmail.com" />
       </div>
       <button class="btn-primary" style="background:#10b981;" onclick="loginWithAccessKey()">✓ Kích hoạt Key & Vào không gian dữ liệu riêng</button>
 
       <div class="contact-card-box" style="margin-top:12px;">
-        <div style="font-weight:800;color:#fbbf24;margin-bottom:3px;">📞 Chưa có Key? Liên hệ Quản trị viên hoặc nhận tự động:</div>
+        <div style="font-weight:800;color:#fbbf24;margin-bottom:3px;">💬 Chưa có Key? Gửi yêu cầu nhận Key qua Zalo:</div>
         <div style="color:#e2e8f0;">• Phụ trách: <strong>Tăng Văn Phương</strong> — Ban QLDA Phương Đông</div>
         <div style="color:#e2e8f0;">• Zalo / Điện thoại: <strong style="color:#38bdf8;">0989899905</strong> • Email: <strong>phuongxdbt@gmail.com</strong></div>
         <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;">
-          <button type="button" class="mini-btn" style="background:#0284c7;color:#fff;border:0;" onclick="switchAuthTab('request_key')">⚡ Đăng ký nhận Key ngay</button>
+          <button type="button" class="mini-btn" style="background:#0284c7;color:#fff;border:0;" onclick="switchAuthTab('request_key')">💬 Đăng ký nhận Key qua Zalo</button>
           <a href="https://zalo.me/0989899905" target="_blank" rel="noopener" class="mini-btn" style="background:#0f766e;color:#fff;border:0;text-decoration:none;">💬 Nhắn Zalo 0989899905</a>
         </div>
       </div>
@@ -2309,7 +2307,7 @@
       <div id="savedAccountsQuickBox" style="margin-top:10px;"></div>
     </div>
 
-    <!-- TAB 2: XIN CẤP KEY TỰ ĐỘNG (CÁCH 2 - ĐỒNG BỘ GOOGLE SHEETS) -->
+    <!-- TAB 2: YÊU CẦU CẤP KEY QUA ZALO (BẮT BUỘC SỐ ZALO, CHE KEY VỚI KHÁCH) -->
     <div id="authRequestKeyPane" style="display:none;">
       <div class="form-group">
         <label class="form-label">Họ và tên người sử dụng *</label>
@@ -2317,11 +2315,11 @@
       </div>
       <div class="grid-2 form-group">
         <div>
-          <label class="form-label">Số điện thoại / Zalo *</label>
-          <input type="tel" id="reqUserPhone" class="form-input" placeholder="VD: 0912345678" />
+          <label class="form-label">Số Zalo nhận Key *</label>
+          <input type="tel" id="reqUserPhone" class="form-input" required placeholder="Bắt buộc nhập số Zalo (VD: 0989899905)" />
         </div>
         <div>
-          <label class="form-label">Email liên hệ *</label>
+          <label class="form-label">Email liên hệ (tùy chọn):</label>
           <input type="email" id="reqUserEmail" class="form-input" placeholder="VD: tenban@gmail.com" />
         </div>
       </div>
@@ -2329,17 +2327,9 @@
         <label class="form-label">Đơn vị công tác / Dự án quan tâm:</label>
         <input type="text" id="reqUserOrg" class="form-input" placeholder="VD: Công ty / Ban QLDA / Khảo sát thực địa" />
       </div>
-      <button class="btn-primary" style="background:#2563eb;" id="btnAutoRegisterKey" onclick="requestAutoAccessKey()">⚡ Đăng ký & Nhận mã Key riêng ngay</button>
+      <button class="btn-primary" style="background:#2563eb;" id="btnAutoRegisterKey" onclick="requestAutoAccessKey()">💬 Gửi yêu cầu cấp Key qua Zalo</button>
 
-      <div id="issuedKeyResultBox" style="display:none;margin-top:10px;" class="list-card">
-        <div style="font-size:12px;color:#34d399;font-weight:800;">🎉 ĐÃ CẤP KEY CÁ NHÂN THÀNH CÔNG!</div>
-        <div style="font-size:11.5px;color:#cbd5e1;margin-top:3px;">Hãy lưu lại mã Key bên dưới (đã tự động ghi nhận vào hệ thống):</div>
-        <div id="issuedKeyCodeText" style="margin:7px 0;padding:8px;background:#0f172a;border:1px dashed #38bdf8;border-radius:8px;font-family:ui-monospace,monospace;font-size:14px;font-weight:900;color:#fde047;text-align:center;"></div>
-        <div class="grid-2">
-          <button type="button" class="mini-btn" onclick="copyIssuedKeyToClipboard()">📋 Sao chép Key</button>
-          <button type="button" class="mini-btn" style="background:#10b981;color:#fff;border:0;" onclick="activateNewlyIssuedKey()">🚀 Vào App bằng Key này</button>
-        </div>
-      </div>
+      <div id="issuedKeyResultBox" style="display:none;margin-top:10px;" class="list-card"></div>
     </div>
 
     <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -2349,11 +2339,11 @@
   </div>
 </div>
 
-<!-- Modal Quản Trị Key & Thống Kê Người Dùng Google Sheets (Chỉ dành cho Admin) -->
+<!-- Modal Quản Trị Key & Thống Kê Người Dùng (Chỉ dành cho Admin) -->
 <div class="modal-backdrop" id="adminKeyManagerModal">
-  <div class="modal-card" style="max-width:660px;">
+  <div class="modal-card" style="max-width:720px;">
     <div class="modal-head">
-      <span class="modal-title">👑 Quản Trị Key & Thống Kê Người Dùng (QUAN LÝ PD GIS)</span>
+      <span class="modal-title">👑 Quản Trị Key & Cấp Key Qua Zalo (ADMIN)</span>
       <button class="close-x" onclick="closeModal('adminKeyManagerModal')">✕</button>
     </div>
 
@@ -2373,19 +2363,19 @@
     </div>
 
     <div class="list-card" style="border-color:rgba(56,189,248,0.4);">
-      <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">🔗 KẾT NỐI GOOGLE SHEETS "QUAN LÝ PD GIS" (Apps Script Web App URL)</div>
+      <div style="font-size:12px;font-weight:800;color:#38bdf8;margin-bottom:6px;">🔗 KẾT NỐI MÁY CHỦ APPS SCRIPT (PropertiesService — Không sợ xóa nhầm Sheet)</div>
       <div style="display:flex;gap:6px;">
         <input type="text" id="adminGasEndpointInput" class="form-input" placeholder="Dán URL Web App (https://script.google.com/macros/s/.../exec)" />
         <button type="button" class="mini-btn" style="background:#0f766e;color:#fff;border:0;white-space:nowrap;" onclick="saveGasEndpointConfig()">Lưu & Đồng bộ</button>
       </div>
-      <div style="font-size:11px;color:#94a3b8;margin-top:4px;" id="adminGasSyncStatus">Trạng thái: Đang lưu cục bộ + Sẵn sàng đồng bộ Google Sheets</div>
+      <div style="font-size:11px;color:#94a3b8;margin-top:4px;" id="adminGasSyncStatus">Trạng thái: Lưu nội bộ trên Apps Script PropertiesService + Sao lưu JSON</div>
     </div>
 
     <div class="list-card">
-      <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:6px;">➕ TẠO & CẤP KEY MỚI THỦ CÔNG CHO KHÁCH / ĐỐI TÁC</div>
+      <div style="font-size:12px;font-weight:800;color:#fbbf24;margin-bottom:6px;">➕ TẠO & CẤP KEY MỚI GỬI QUA ZALO</div>
       <div class="grid-2 form-group">
         <input type="text" id="adminNewKeyName" class="form-input" placeholder="Họ tên người nhận Key *" />
-        <input type="text" id="adminNewKeyContact" class="form-input" placeholder="SĐT / Zalo hoặc Email *" />
+        <input type="tel" id="adminNewKeyContact" class="form-input" placeholder="Số Zalo nhận Key * (VD: 0989899905)" />
       </div>
       <div class="grid-2">
         <select id="adminNewKeyRole" class="form-select">
@@ -2397,21 +2387,23 @@
       </div>
     </div>
 
-    <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;">
-      <span style="font-size:12px;font-weight:800;color:#e2e8f0;">📋 DANH SÁCH NGƯỜI DÙNG ĐÃ ĐĂNG KÝ KEY:</span>
-      <div style="display:flex;gap:6px;">
-        <button type="button" class="mini-btn" onclick="syncUsersFromGoogleSheets()">🔄 Tải từ Sheets</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0;gap:6px;flex-wrap:wrap;">
+      <span style="font-size:12px;font-weight:800;color:#e2e8f0;">📋 DANH SÁCH NGƯỜI DÙNG & SỐ ZALO:</span>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;">
+        <button type="button" class="mini-btn" onclick="syncUsersFromGoogleSheets()">🔄 Tải lại</button>
+        <button type="button" class="mini-btn" style="background:#2563eb;color:#fff;border:0;" onclick="adminExportUsersJsonBackup()">💾 Sao lưu JSON</button>
+        <button type="button" class="mini-btn" style="background:#0284c7;color:#fff;border:0;" onclick="document.getElementById('adminRestoreUsersJsonInput')?.click()">📂 Nạp JSON</button>
         <button type="button" class="mini-btn" style="background:#0f766e;color:#fff;border:0;" onclick="exportUsersRegistryCsv()">📥 Xuất CSV</button>
       </div>
     </div>
 
-    <div class="stats-table-wrap" style="max-height:240px;overflow-y:auto;">
+    <div class="stats-table-wrap" style="max-height:250px;overflow-y:auto;">
       <table class="stats-table">
         <thead>
           <tr>
             <th>STT</th>
-            <th>Người dùng & Liên hệ</th>
-            <th>Mã Key riêng</th>
+            <th>Người dùng & Zalo</th>
+            <th>Mã Key (Admin)</th>
             <th>Quyền</th>
             <th class="num-col">Lượt mở</th>
             <th>Trạng thái</th>
@@ -2524,7 +2516,7 @@
 
 <script>
 /* ============================================================================
-   1. DANH MỤC HỆ CHIẾU VN-2000 (34 TỈNH MỚI 2025 & 63 TỈNH CŨ) + PROJ4
+1. DANH MỤC HỆ CHIẾU VN-2000 (34 TỈNH MỚI 2025 & 63 TỈNH CŨ) + PROJ4
 ============================================================================ */
 const CRS_CATALOG = {
   new34: [
@@ -2693,7 +2685,7 @@ function vn2000ToWgs84(x, y, lon0 = state.activeCrs.lon0) {
 }
 
 /* ============================================================================
-   2. TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ BỀN VỮNG (TƯƠNG THÍCH DỮ LIỆU CŨ + THÙNG RÁC)
+2. TRẠNG THÁI ỨNG DỤNG & LƯU TRỮ BỀN VỮNG
 ============================================================================ */
 const STORAGE_KEY_V12 = "PD_GIS_PRO_1_2_STATE";
 const STORAGE_KEY_V11 = "PD_GIS_PRO_1_1_STATE";
@@ -2716,6 +2708,8 @@ const defaultState = {
   areaUnit: "auto",
   layerOpacity: 100,
   showSegLabels: true,
+  showMeasureAngle: true,
+  showVertexAngles: true,
   snapToStart: true,
   showCompassInCam: true,
   rotateCrosshair: false,
@@ -2932,7 +2926,7 @@ function emptyTrashBin() {
 }
 
 /* ============================================================================
-   3. KHỞI TẠO BẢN ĐỒ & ĐỊNH VỊ MƯỢT
+3. KHỞI TẠO BẢN ĐỒ & ĐỊNH VỊ MƯỢT
 ============================================================================ */
 const baseLayers = [
   {
@@ -3086,7 +3080,7 @@ function onGpsPositionUpdate(pos, flyToPos = false) {
 }
 
 /* ============================================================================
-   4. ĐO ĐẠC, VẼ CHÍNH XÁC (CON TRỎ MŨI TÊN, BẮT NÉT, NÉT VẼ TỰ DO) & NẠP KMZ
+4. ĐO ĐẠC, VẼ CHÍNH XÁC (CON TRỎ MŨI TÊN, BẮT NÉT, NÉT VẼ TỰ DO) & NẠP KMZ
 ============================================================================ */
 let drawMode = null; // 'line' | 'polygon'
 let isFreehandDraw = false;
@@ -3634,10 +3628,30 @@ function appendTracklogPoint(lat, lon) {
 }
 
 /* ============================================================================
-   5. NẠP FILE KMZ / KML / GEOJSON / GPX (TỰ NỔ ĐOẠN) & HIỂN THỊ VECTOR
+5. NẠP FILE KMZ / KML / GEOJSON / GPX (TỰ NỔ ĐOẠN) & HIỂN THỊ VECTOR
 ============================================================================ */
 function triggerImportFile() {
   document.getElementById("gisFileInput").click();
+}
+
+function getElementsByLocalNameCompat(root, localName) {
+  const target = String(localName || "").toLowerCase();
+  return Array.from(root.getElementsByTagName("*")).filter(
+    el => (el.localName || el.nodeName.split(":").pop() || "").toLowerCase() === target
+  );
+}
+
+async function readKmzKmlTextIosSafe(file) {
+  const buf = await file.arrayBuffer();
+  const zip = await JSZip.loadAsync(buf);
+  const kmlEntries = Object.values(zip.files).filter(f => !f.dir && f.name.toLowerCase().endsWith(".kml"));
+  if (!kmlEntries.length) {
+    throw new Error("Không tìm thấy file KML bên trong gói KMZ.");
+  }
+  const preferred = kmlEntries.find(f => /(^|\/)doc\.kml$/i.test(f.name)) || kmlEntries[0];
+  const u8 = await preferred.async("uint8array");
+  const text = new TextDecoder("utf-8").decode(u8);
+  return text.replace(/^\uFEFF/, "");
 }
 
 async function handleImportGisFile(event) {
@@ -3649,13 +3663,10 @@ async function handleImportGisFile(event) {
   try {
     let kmlText = "";
     if (ext === "kmz") {
-      const zip = await JSZip.loadAsync(file);
-      const kmlFile = Object.values(zip.files).find(f => f.name.toLowerCase().endsWith(".kml"));
-      if (!kmlFile) throw new Error("Không tìm thấy file KML bên trong gói KMZ.");
-      kmlText = await kmlFile.async("string");
+      kmlText = await readKmzKmlTextIosSafe(file);
       parseAndExplodeKml(kmlText, file.name);
     } else if (ext === "kml") {
-      kmlText = await file.text();
+      kmlText = (await file.text()).replace(/^\uFEFF/, "");
       parseAndExplodeKml(kmlText, file.name);
     } else if (ext === "geojson" || ext === "json") {
       const jsonObj = JSON.parse(await file.text());
@@ -3677,21 +3688,23 @@ async function handleImportGisFile(event) {
 
 function parseAndExplodeKml(kmlString, fileName) {
   const parser = new DOMParser();
-  const xml = parser.parseFromString(kmlString, "text/xml");
-  const placemarks = Array.from(xml.getElementsByTagName("Placemark"));
+  const cleanKml = String(kmlString || "").replace(/^\uFEFF/, "");
+  const xml = parser.parseFromString(cleanKml, "text/xml");
+  const placemarks = getElementsByLocalNameCompat(xml, "Placemark");
   const layerId = "kmz_" + Date.now();
   let segCount = 0;
   let totalDist = 0;
   const bounds = [];
 
   placemarks.forEach((pm, idx) => {
-    const pmName = pm.getElementsByTagName("name")[0]?.textContent?.trim() || `${fileName} #${idx + 1}`;
-    const coordNodes = Array.from(pm.getElementsByTagName("coordinates"));
+    const nameEl = getElementsByLocalNameCompat(pm, "name")[0];
+    const pmName = nameEl?.textContent?.trim() || `${fileName} #${idx + 1}`;
+    const coordNodes = getElementsByLocalNameCompat(pm, "coordinates");
     coordNodes.forEach((cn) => {
-      const rawPairs = cn.textContent.trim().split(/\s+/);
+      const rawPairs = (cn.textContent || "").trim().split(/[\s;]+/).filter(Boolean);
       const latlngs = rawPairs
         .map(pair => pair.split(",").map(Number))
-        .filter(arr => arr.length >= 2 && !isNaN(arr[0]) && !isNaN(arr[1]))
+        .filter(arr => arr.length >= 2 && !isNaN(arr[0]) && !isNaN(arr[1]) && Math.abs(arr[0]) <= 180 && Math.abs(arr[1]) <= 90)
         .map(arr => [arr[1], arr[0]]);
 
       latlngs.forEach(ll => bounds.push(ll));
@@ -3816,7 +3829,7 @@ function parseAndExplodeGpx(gpxText, fileName) {
 }
 
 /* ============================================================================
-   6. KIỂM TRA CHI TIẾT ĐỐI TƯỢNG & DỊCH CHUYỂN MỐC / ĐỈNH VÙNG
+6. KIỂM TRA CHI TIẾT ĐỐI TƯỢNG & DỊCH CHUYỂN MỐC / ĐỈNH VÙNG
 ============================================================================ */
 let inspectedFeatureId = null;
 let movingState = null;
@@ -3965,7 +3978,7 @@ function trashInspectedFeature() {
 }
 
 /* ============================================================================
-   7. VẼ TOÀN BỘ LỚP VECTOR & THANH CHỈNH NHANH THEO LỚP ĐANG CHỌN
+7. VẼ TOÀN BỘ LỚP VECTOR & THANH CHỈNH NHANH THEO LỚP ĐANG CHỌN
 ============================================================================ */
 let _renderVecRaf = null;
 function scheduleRenderAllVectorFeatures() {
@@ -3985,7 +3998,6 @@ function handleCanvasFeatureClick(e) {
   const clickPt = map.latLngToContainerPoint(e.latlng);
   const layerMap = new Map(state.layers.map(l => [l.id, l]));
 
-  // 1. Ưu tiên kiểm tra điểm mốc trong bán kính 14px
   for (let i = state.features.length - 1; i >= 0; i--) {
     const f = state.features[i];
     if (f.hidden === true || f.geomType !== "point") continue;
@@ -3998,7 +4010,6 @@ function handleCanvasFeatureClick(e) {
     }
   }
 
-  // 2. Kiểm tra đoạn line trong bán kính 10px
   for (let i = state.features.length - 1; i >= 0; i--) {
     const f = state.features[i];
     if (f.hidden === true || f.geomType !== "segment") continue;
@@ -4029,7 +4040,6 @@ function handleCanvasFeatureClick(e) {
     }
   }
 
-  // 3. Kiểm tra vùng polygon
   for (let i = state.features.length - 1; i >= 0; i--) {
     const f = state.features[i];
     if (f.hidden === true || f.geomType !== "polygon") continue;
@@ -4053,7 +4063,6 @@ function renderAllVectorFeaturesNow() {
   let renderedLabelCount = 0;
   const MAX_DOM_LABELS = 90;
 
-  // Gom nhóm các đoạn line cùng màu & độ rộng thành MultiPolyline trên Canvas để giảm 95% số đối tượng Leaflet
   const batchSegments = new Map();
 
   for (let i = 0; i < state.features.length; i++) {
@@ -4282,7 +4291,7 @@ function flyToSelectedQuickLayer() {
 }
 
 /* ============================================================================
-   8. BẢNG THỐNG KÊ TỔNG HỢP THEO DỰ ÁN & XUẤT CSV / EXCEL
+8. BẢNG THỐNG KÊ TỔNG HỢP THEO DỰ ÁN & XUẤT CSV / EXCEL
 ============================================================================ */
 function computeProjectStatistics() {
   const filterProj = document.getElementById("statsProjectFilter")?.value || "__ALL__";
@@ -4432,7 +4441,7 @@ function copyProjectStatsText() {
 }
 
 /* ============================================================================
-   9. THANH TRƯỢT ĐỘ MỜ CHUNG, XOAY MÀN HÌNH & CHẾ ĐỘ SẠCH BẢN ĐỒ
+9. THANH TRƯỢT ĐỘ MỜ CHUNG, XOAY MÀN HÌNH & CHẾ ĐỘ SẠCH BẢN ĐỒ
 ============================================================================ */
 function toggleOpacityPanel() {
   document.getElementById("opacityPanel").classList.toggle("open");
@@ -4496,7 +4505,7 @@ async function toggleScreenOrientation() {
 }
 
 /* ============================================================================
-   10. CAMERA AR TRẮC ĐỊA + CHỐNG GIẬT LA BÀN CHIA ĐỘ + GHI CHÚ DỰ ÁN/CÔNG VIỆC
+10. CAMERA AR TRẮC ĐỊA + CHỐNG GIẬT LA BÀN CHIA ĐỘ + GHI CHÚ DỰ ÁN/CÔNG VIỆC
 ============================================================================ */
 let cameraStream = null;
 let facingMode = "environment";
@@ -4566,7 +4575,7 @@ function startSmoothCompassLoop() {
     const camOpen = document.getElementById("cameraModal")?.classList.contains("open");
     if (!camOpen && !state.rotateCrosshair) {
       compassAnimFrame = null;
-      return; // Dừng hẳn vòng lặp rAF trên máy tính khi không mở Camera AR
+      return;
     }
     const currentMod = ((continuousHeading % 360) + 360) % 360;
     let delta = rawTargetHeading - currentMod;
@@ -4729,7 +4738,7 @@ function captureSurveyPhoto() {
 }
 
 /* ============================================================================
-   11. QUÉT TỌA ĐỘ SỔ ĐỎ TỪ ẢNH + CẮT KHUNG + VẼ RANH GIỚI THỬA ĐẤT
+11. QUÉT TỌA ĐỘ SỔ ĐỎ TỪ ẢNH + CẮT KHUNG + VẼ RANH GIỚI THỬA ĐẤT
 ============================================================================ */
 let ocrStream = null;
 let cropImageDataUrl = null;
@@ -5051,7 +5060,7 @@ function deleteLastParcel() {
 }
 
 /* ============================================================================
-   12. CHUYỂN ĐỔI HAI CHIỀU VN-2000 <-> WGS84 & NHẬP TỌA ĐỘ ĐA HỆ
+12. CHUYỂN ĐỔI HAI CHIỀU VN-2000 <-> WGS84 & NHẬP TỌA ĐỘ ĐA HỆ
 ============================================================================ */
 let convDirection = "vn2wgs";
 let lastConvertedWgs = null;
@@ -5191,7 +5200,7 @@ function submitCoordInput(createPin) {
 }
 
 /* ============================================================================
-   13. QUẢN LÝ DỰ ÁN, BÙ CAO ĐỘ ΔH, CÀI ĐẶT LỚP, XUẤT FILE & TÙY CHỌN 1.2
+13. QUẢN LÝ DỰ ÁN, BÙ CAO ĐỘ ΔH, CÀI ĐẶT LỚP, XUẤT FILE & TÙY CHỌN 1.2
 ============================================================================ */
 function getActiveProject() {
   return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0];
@@ -5991,7 +6000,7 @@ function renderSavedPointsList() {
 }
 
 /* ============================================================================
-   14. CÁC HÀM CÀI ĐẶT & TÙY CHỌN 1.2
+14. CÁC HÀM CÀI ĐẶT & TÙY CHỌN 1.2
 ============================================================================ */
 let wakeLockSentinel = null;
 
@@ -6076,7 +6085,7 @@ function saveAdvancedSurveySettings() {
 }
 
 /* ============================================================================
-   15. ĐIỀU KHIỂN DRAWER, MODAL & KHỞI CHẠY TỰ ĐỘNG
+15. ĐIỀU KHIỂN DRAWER, MODAL & KHỞI CHẠY TỰ ĐỘNG
 ============================================================================ */
 function openDrawer() {
   updateTrashBadge();
@@ -6125,19 +6134,18 @@ function resetMapNorth() {
 }
 
 /* ============================================================================
-16. XÁC THỰC KEY, PHÂN QUYỀN & QUẢN TRỊ QUA MÁY CHỦ (PD GIS PRO 1.2.5)
+16. XÁC THỰC KEY, PHÂN QUYỀN & QUẢN TRỊ QUA APPS SCRIPT (PropertiesService)
 ============================================================================ */
 const AUTH_REGISTRY_KEY = "PD_GIS_PRO_1_2_5_KEY_CACHE";
 const AUTH_ACTIVE_KEY = "PD_GIS_PRO_1_2_5_ACTIVE_SESSION";
 const GAS_URL_STORAGE_KEY = "PD_GIS_PRO_1_2_5_GAS_URL";
 const DEVICE_ID_KEY = "PD_GIS_PRO_1_2_5_DEVICE_ID";
 
-// Dán URL Web App Google Apps Script mới của anh vào đây:
 const DEFAULT_GOOGLE_SHEETS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyj_G7QsLrEi8MX8c2n9HxPLaVSQXs8PzajFHd_vaKEnOAcJGfV0sDASjzBPx84122h/exec";
 
 let currentAccountId = null;
 let currentAccountLabel = "";
-let currentUserRole = "GUEST"; // ADMIN | PRO | VIEW | GUEST
+let currentUserRole = "GUEST";
 let currentSessionToken = "";
 let currentSessionExpiresAt = 0;
 let lastNewlyIssuedKey = null;
@@ -6270,7 +6278,7 @@ function updateAccountHeaderBadge() {
     btn.title = `Tài khoản: ${currentAccountLabel} (${currentUserRole}) • Bấm để xem/đổi phiên`;
   } else {
     btn.textContent = "🔑 Nhập Key";
-    btn.title = "Nhập Key cá nhân hoặc đăng ký nhận Key";
+    btn.title = "Nhập Key cá nhân hoặc gửi yêu cầu cấp Key qua Zalo";
   }
   applyRolePermissionsUI();
 }
@@ -6338,59 +6346,68 @@ async function callAuthServer(action, payload = {}) {
   if (!res.ok) throw new Error("Lỗi kết nối máy chủ xác thực (" + res.status + ")");
   const data = await res.json();
   if (!data || data.ok === false) {
-    throw new Error((data && data.message) || "Yêu cầu xác thực bị từ chối.");
+    throw new Error((data && (data.error || data.message)) || "Yêu cầu xác thực bị từ chối.");
   }
   return data;
 }
 
+// Khách bắt buộc nhập số Zalo; KHÔNG hiển thị Key rõ hay nút vào app tự động ở phía khách
 async function requestAutoAccessKey() {
   const fullName = document.getElementById("reqUserFullName")?.value.trim();
   const phone = document.getElementById("reqUserPhone")?.value.trim();
   const email = document.getElementById("reqUserEmail")?.value.trim();
   const org = document.getElementById("reqUserOrg")?.value.trim();
+  const digits = (phone || "").replace(/\D/g, "");
 
-  if (!fullName || (!phone && !email)) {
-    showToast("Vui lòng nhập Họ tên và ít nhất Số điện thoại hoặc Email.");
+  if (!fullName) {
+    showToast("Vui lòng nhập Họ và tên người sử dụng.");
+    return;
+  }
+  if (digits.length < 9 || digits.length > 15) {
+    showToast("Bắt buộc nhập số Zalo hợp lệ (9–15 chữ số) để nhận Key.");
     return;
   }
 
   const btn = document.getElementById("btnAutoRegisterKey");
-  if (btn) btn.textContent = "⏳ Đang gửi yêu cầu tới máy chủ...";
+  if (btn) btn.textContent = "⏳ Đang gửi yêu cầu cấp Key qua Zalo...";
   try {
     const resp = await callAuthServer("register_key", {
       displayName: fullName,
-      identifier: phone || email,
+      phone: phone,
+      zalo: phone,
+      identifier: phone,
       email: email || "",
-      org: org || phone || email
+      org: org || ""
     });
-    if (!resp.keyCode) throw new Error("Máy chủ chưa cấp mã Key.");
-    lastNewlyIssuedKey = { keyCode: String(resp.keyCode).trim(), identifier: phone || email };
-    document.getElementById("issuedKeyCodeText").textContent = lastNewlyIssuedKey.keyCode;
-    document.getElementById("issuedKeyResultBox").style.display = "block";
-    showToast("Đã nhận mã Key từ máy chủ!");
+    lastNewlyIssuedKey = null;
+    const resultBox = document.getElementById("issuedKeyResultBox");
+    if (resultBox) {
+      resultBox.style.display = "block";
+      resultBox.innerHTML = `
+        <div style="font-size:12.5px;color:#34d399;font-weight:800;">✅ ĐÃ GỬI YÊU CẦU CẤP KEY QUA ZALO</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-top:4px;line-height:1.45;">
+          ${resp.message || ("Đã ghi nhận số Zalo <b>" + phone + "</b>. Vui lòng chờ Admin duyệt và gửi Key qua Zalo.")}
+        </div>
+      `;
+    }
+    showToast("Đã gửi yêu cầu cấp Key qua Zalo!");
   } catch (err) {
-    showToast(err.message || "Không thể cấp Key lúc này.");
+    showToast(err.message || "Không thể gửi yêu cầu lúc này.");
   } finally {
-    if (btn) btn.textContent = "⚡ Đăng ký & Nhận mã Key riêng ngay";
+    if (btn) btn.textContent = "💬 Gửi yêu cầu cấp Key qua Zalo";
   }
 }
 
 function copyIssuedKeyToClipboard() {
-  if (!lastNewlyIssuedKey) return;
-  navigator.clipboard?.writeText(lastNewlyIssuedKey.keyCode);
-  showToast("Đã sao chép mã Key.");
+  showToast("Key được cấp trực tiếp qua Zalo bởi Quản trị viên.");
 }
 
 function activateNewlyIssuedKey() {
-  if (!lastNewlyIssuedKey) return;
-  document.getElementById("authKeyCodeInput").value = lastNewlyIssuedKey.keyCode;
-  document.getElementById("authIdentifierInput").value = lastNewlyIssuedKey.identifier || "";
-  switchAuthTab("have_key");
-  loginWithAccessKey();
+  showToast("Vui lòng nhận Key do Admin gửi qua Zalo rồi nhập ở tab Đã có Key.");
 }
 
 async function loginWithAccessKey() {
-  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim();
+  const rawKey = (document.getElementById("authKeyCodeInput")?.value || "").trim().toUpperCase();
   const ident = (document.getElementById("authIdentifierInput")?.value || "").trim();
   if (!rawKey) {
     showToast("Vui lòng nhập mã Key.");
@@ -6398,7 +6415,11 @@ async function loginWithAccessKey() {
   }
 
   try {
-    const resp = await callAuthServer("verify_key", { keyCode: rawKey, identifier: ident });
+    const resp = await callAuthServer("verify_key", {
+      key: rawKey,
+      keyCode: rawKey,
+      identifier: ident
+    });
     const role = ["ADMIN", "PRO", "VIEW"].includes(String(resp.role || "").toUpperCase())
       ? String(resp.role).toUpperCase()
       : "PRO";
@@ -6492,6 +6513,12 @@ function initActiveAccountSession() {
   updateAccountHeaderBadge();
 }
 
+function adminCopyUserKeyForZalo(keyPlain, phone, name) {
+  if (!isAdminSessionValid() || !keyPlain) return;
+  navigator.clipboard?.writeText(keyPlain).catch(() => {});
+  showToast(`Đã copy Key (${keyPlain}) cho ${name || "khách"} • Zalo: ${phone || ""}`);
+}
+
 function renderAdminKeyManagerModal() {
   if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) {
     closeModal("adminKeyManagerModal");
@@ -6504,7 +6531,7 @@ function renderAdminKeyManagerModal() {
 
   const reg = loadAuthRegistry();
   const totalUsers = reg.length;
-  const activeKeys = reg.filter(u => u.status !== "LOCKED").length;
+  const activeKeys = reg.filter(u => u.status === "ACTIVE").length;
   const totalLogins = reg.reduce((acc, u) => acc + (Number(u.loginCount) || 0), 0);
 
   document.getElementById("adminKpiTotalUsers").textContent = String(totalUsers);
@@ -6514,21 +6541,33 @@ function renderAdminKeyManagerModal() {
   const tbody = document.getElementById("adminUsersTableTbody");
   if (!tbody) return;
   tbody.innerHTML = reg.map((u, idx) => {
-    const isLocked = u.status === "LOCKED";
+    const uid = u.accountId || u.id || "";
+    const status = u.status || "ACTIVE";
+    const statusClass = status === "ACTIVE" ? "key-status-active" : (status === "PENDING" ? "key-status-pending" : "key-status-locked");
+    const statusLabel = status === "ACTIVE" ? "Hoạt động" : (status === "PENDING" ? "Chờ Zalo" : "Đã khóa");
+    const plainKey = u.keyPlain || "";
+    const zaloPhone = u.phone || u.org || "";
+
     return `
       <tr>
         <td>${idx + 1}</td>
         <td>
           <div style="font-weight:700;color:#f8fafc;">${u.displayName || "Người dùng"}</div>
-          <div style="font-size:11px;color:#94a3b8;">${u.org || ""} ${u.boundDeviceId ? "• Máy: " + u.boundDeviceId : "• Chưa gắn máy"}</div>
+          <div style="font-size:11px;color:#38bdf8;font-weight:700;">Zalo: ${zaloPhone || "---"}</div>
+          <div style="font-size:10.5px;color:#94a3b8;">${u.boundDeviceId ? "Máy: " + u.boundDeviceId : "Chưa gắn máy"}</div>
         </td>
-        <td><span class="key-badge-pill">${u.maskedKey || "***"}</span></td>
+        <td>
+          <div class="key-badge-pill">${plainKey || (u.maskedKey || "***")}</div>
+          ${plainKey ? `<div style="margin-top:3px;"><button type="button" class="mini-btn" style="padding:2px 6px;font-size:10.5px;background:#0f766e;color:#fff;border:0;" onclick="adminCopyUserKeyForZalo('${plainKey}', '${zaloPhone}', '${(u.displayName || "").replace(/'/g, "\\'")}')">📋 Copy</button></div>` : ""}
+        </td>
         <td><strong>${u.role || "PRO"}</strong></td>
         <td class="num-col">${u.loginCount || 0}</td>
-        <td><span class="${isLocked ? "key-status-locked" : "key-status-active"}">${isLocked ? "Đã khóa" : "Hoạt động"}</span></td>
+        <td><span class="${statusClass}">${statusLabel}</span></td>
         <td style="white-space:nowrap;">
-          <button class="mini-btn" title="Gỡ ràng buộc thiết bị" onclick="adminResetDeviceBinding('${u.id || ""}')">🔄</button>
-          <button class="mini-btn" title="${isLocked ? "Mở khóa Key" : "Khóa Key"}" onclick="toggleLockUserKey('${u.id || ""}')">${isLocked ? "🔓" : "🔒"}</button>
+          ${status === "PENDING" ? `<button class="mini-btn" style="background:#10b981;color:#fff;border:0;" title="Duyệt kích hoạt Key gửi Zalo" onclick="adminApproveZaloRequest('${uid}')">✓ Duyệt</button>` : ""}
+          <button class="mini-btn" title="Gỡ ràng buộc thiết bị" onclick="adminResetDeviceBinding('${uid}')">🔄</button>
+          <button class="mini-btn" title="${status === "LOCKED" ? "Mở khóa Key" : "Khóa Key"}" onclick="toggleLockUserKey('${uid}')">${status === "LOCKED" ? "🔓" : "🔒"}</button>
+          ${u.role !== "ADMIN" ? `<button class="mini-btn" style="color:#f87171;" title="Xóa bản ghi" onclick="adminDeleteUserRecord('${uid}')">✕</button>` : ""}
         </td>
       </tr>
     `;
@@ -6550,20 +6589,29 @@ async function adminGenerateAndAssignKey() {
   const name = document.getElementById("adminNewKeyName")?.value.trim();
   const contact = document.getElementById("adminNewKeyContact")?.value.trim();
   const role = document.getElementById("adminNewKeyRole")?.value || "PRO";
-  if (!name || !contact) {
-    showToast("Vui lòng nhập Họ tên và thông tin người nhận Key.");
+  const digits = (contact || "").replace(/\D/g, "");
+
+  if (!name) {
+    showToast("Vui lòng nhập Họ tên người nhận Key.");
     return;
   }
+  if (digits.length < 9 || digits.length > 15) {
+    showToast("Vui lòng nhập số Zalo hợp lệ (9–15 chữ số) để gửi Key.");
+    return;
+  }
+
   try {
-    const resp = await callAuthServer("admin_create_key", {
+    const resp = await callAuthServer("admin_create", {
       displayName: name,
+      phone: contact,
+      zalo: contact,
       identifier: contact,
       org: contact,
       role
     });
     if (resp.keyCode) {
-      navigator.clipboard?.writeText(`Mã Key của ${name}: ${resp.keyCode}`);
-      showToast(`Đã tạo Key cho ${name} & sao chép mã!`);
+      navigator.clipboard?.writeText(resp.keyCode).catch(() => {});
+      showToast(`Đã tạo Key (${resp.keyCode}) cho ${name} • Zalo ${contact} & đã copy!`);
     }
     document.getElementById("adminNewKeyName").value = "";
     document.getElementById("adminNewKeyContact").value = "";
@@ -6573,10 +6621,24 @@ async function adminGenerateAndAssignKey() {
   }
 }
 
+async function adminApproveZaloRequest(userId) {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
+  try {
+    const resp = await callAuthServer("admin_approve_zalo", { accountId: userId, targetId: userId });
+    if (resp.keyCode) {
+      navigator.clipboard?.writeText(resp.keyCode).catch(() => {});
+      showToast(`Đã duyệt & copy Key: ${resp.keyCode} (Zalo ${resp.phone || ""})`);
+    }
+    await syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Lỗi duyệt yêu cầu Zalo.");
+  }
+}
+
 async function adminResetDeviceBinding(userId) {
   if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
   try {
-    await callAuthServer("admin_reset_device", { targetId: userId });
+    await callAuthServer("admin_reset_device", { accountId: userId, targetId: userId });
     showToast("Đã gỡ ràng buộc thiết bị trên máy chủ.");
     await syncUsersFromGoogleSheets();
   } catch (err) {
@@ -6587,7 +6649,7 @@ async function adminResetDeviceBinding(userId) {
 async function toggleLockUserKey(userId) {
   if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
   try {
-    await callAuthServer("admin_toggle_status", { targetId: userId });
+    await callAuthServer("admin_toggle_status", { accountId: userId, targetId: userId });
     showToast("Đã đổi trạng thái Key trên máy chủ.");
     await syncUsersFromGoogleSheets();
   } catch (err) {
@@ -6595,10 +6657,62 @@ async function toggleLockUserKey(userId) {
   }
 }
 
+async function adminDeleteUserRecord(userId) {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid() || !userId) return;
+  try {
+    await callAuthServer("admin_delete_user", { accountId: userId, targetId: userId });
+    showToast("Đã xóa bản ghi.");
+    await syncUsersFromGoogleSheets();
+  } catch (err) {
+    showToast(err.message || "Không thể xóa bản ghi.");
+  }
+}
+
+async function adminExportUsersJsonBackup() {
+  if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
+  try {
+    const resp = await callAuthServer("admin_export_json", {});
+    const payload = {
+      exportedAt: resp.exportedAt || new Date().toISOString(),
+      users: Array.isArray(resp.users) ? resp.users : loadAuthRegistry()
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `PD_GIS_Users_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    showToast("Đã tải file sao lưu JSON danh sách Key/Zalo.");
+  } catch (err) {
+    showToast(err.message || "Xuất JSON thất bại.");
+  }
+}
+
+function handleAdminRestoreUsersJsonFile(event) {
+  const inputEl = event && event.target;
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file || !isAdminSessionValid()) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const usersList = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.users) ? parsed.users : []);
+      if (usersList.length === 0) throw new Error("File JSON không có danh sách người dùng.");
+      await callAuthServer("admin_import_json", { users: usersList });
+      showToast(`Đã khôi phục ${usersList.length} bản ghi lên máy chủ!`);
+      await syncUsersFromGoogleSheets();
+    } catch (err) {
+      showToast("Lỗi khôi phục JSON: " + (err.message || ""));
+    } finally {
+      if (inputEl) inputEl.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
 async function syncUsersFromGoogleSheets() {
   if (!enforceSessionExpiryCheck() || !isAdminSessionValid()) return;
   try {
-    const data = await callAuthServer("admin_list_users", {});
+    const data = await callAuthServer("admin_list", {});
     if (Array.isArray(data.users)) {
       saveAuthRegistry(data.users);
       renderAdminKeyManagerModal();
@@ -6611,9 +6725,9 @@ async function syncUsersFromGoogleSheets() {
 
 function exportUsersRegistryCsv() {
   const reg = loadAuthRegistry();
-  const lines = ["STT,ID,Ho_Ten,Don_Vi,Key_Che,Quyen,Trang_Thai,Thiet_Bi,So_Luot_Mo"];
+  const lines = ["STT,ID,Ho_Ten,So_Zalo,Key_Admin,Quyen,Trang_Thai,Thiet_Bi,So_Luot_Mo"];
   reg.forEach((u, i) => {
-    lines.push(`${i + 1},"${u.id || ""}","${(u.displayName || "").replace(/"/g, '""')}","${(u.org || "").replace(/"/g, '""')}","${u.maskedKey || "***"}","${u.role || "PRO"}","${u.status || "ACTIVE"}","${u.boundDeviceId || ""}",${u.loginCount || 0}`);
+    lines.push(`${i + 1},"${u.accountId || u.id || ""}","${(u.displayName || "").replace(/"/g, '""')}","${(u.phone || u.org || "").replace(/"/g, '""')}","${u.keyPlain || u.maskedKey || "***"}","${u.role || "PRO"}","${u.status || "ACTIVE"}","${u.boundDeviceId || ""}",${u.loginCount || 0}`);
   });
   const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
@@ -6696,7 +6810,7 @@ saveAppStateAsync = async function() {
 };
 
 /* ============================================================================
-   17. QUAY LẠI ĐÚNG MÀN HÌNH LÀM VIỆC SAU KHI ĐỔI HỆ CHIẾU & 5 TRƯỜNG PHÂN CẤP
+17. QUAY LẠI ĐÚNG MÀN HÌNH LÀM VIỆC SAU KHI ĐỔI HỆ CHIẾU & 5 TRƯỜNG PHÂN CẤP
 ============================================================================ */
 let returnModalAfterCrs = null;
 
@@ -6808,7 +6922,7 @@ filterSearchFeatures = function() {
 };
 
 /* ============================================================================
-   18. XÓA NHANH LỚP / TOÀN TUYẾN, BẬT-TẮT CHẤM ĐIỂM POINT & HỘP THOẠI XÓA
+18. XÓA NHANH LỚP / TOÀN TUYẾN, BẬT-TẮT CHẤM ĐIỂM POINT & HỘP THOẠI XÓA
 ============================================================================ */
 let pendingTrashCallback = null;
 
@@ -6851,7 +6965,7 @@ function toggleAllPointsVisibility() {
 }
 
 /* ============================================================================
-   19. HÌNH HỌC CHUẨN, VÙNG BUFFER & GẮN ẢNH / NHÃN THẺ CHO ĐỐI TƯỢNG
+19. HÌNH HỌC CHUẨN, VÙNG BUFFER & GẮN ẢNH / NHÃN THẺ CHO ĐỐI TƯỢNG
 ============================================================================ */
 function createStandardGeometricShapeAtCenter() {
   const shapeType = document.getElementById("shapeTypeSelect").value;
@@ -7017,7 +7131,6 @@ openFeatureDetailModal = function(featureId) {
   if (f) populateInspectedFeatureTagAndPhotos(f);
 };
 
-// Mở rộng thêm các lớp bản đồ nền phổ biến
 baseLayers.push(
   {
     name: "Google Terrain (Địa hình)",
@@ -7060,10 +7173,11 @@ window.addEventListener("DOMContentLoaded", () => {
   locateUserNow(true);
   startContinuousGpsWatch();
 });
+</script>
 
+<script>
 /* ============================================================================
    FIX NÚT VỊ TRÍ HIỆN TẠI (🎯) & TỰ XOAY ĐIỀU HƯỚNG KIỂU GOOGLE MAPS
-   KHI TỰ ĐỘNG DI CHUYỂN BẢN ĐỒ THEO GPS
 ============================================================================ */
 (function initGoogleMapsAutoRotateLocate() {
   let _navHeadingDeg = 0;
@@ -7152,7 +7266,6 @@ window.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  // Đảm bảo nút vị trí hiện tại (🎯) luôn phản hồi ngay, kể cả khi GPS ngoài trời chưa có fix hoặc đang trên PC
   window.locateUserNow = function(forceFly = true) {
     if (latestGps && latestGps.hasFix && typeof latestGps.lat === "number" && typeof latestGps.lon === "number") {
       map.setView([latestGps.lat, latestGps.lon], Math.max(map.getZoom(), 17), { animate: false });
@@ -7227,9 +7340,6 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
-
-
 <script>
 /* ============================================================================
    TÌM KIẾM ĐỊA DANH / KHU CÔNG NGHIỆP / TỌA ĐỘ & TỰ ĐỘNG BAY TỚI VỊ TRÍ
@@ -7276,7 +7386,6 @@ window.addEventListener("DOMContentLoaded", () => {
     if (!q) return [];
     const matches = [];
 
-    // Địa danh & dự án quen thuộc khu vực Lâm Đồng - Bình Thuận - Tuy Phong - Hàm Kiệm
     const presets = [
       { title: "Xã Lộc Sơn, TP. Bảo Lộc, tỉnh Lâm Đồng", sub: "Địa danh hành chính • Lâm Đồng", lat: 11.5318, lon: 107.7935, zoom: 15 },
       { title: "KCN Tuy Phong (xã Vĩnh Hảo, tỉnh Lâm Đồng)", sub: "Khu công nghiệp 150 ha • Tuy Phong", lat: 11.2485, lon: 108.6752, zoom: 15 },
@@ -7291,37 +7400,20 @@ window.addEventListener("DOMContentLoaded", () => {
     presets.forEach(p => {
       const hay = `${p.title} ${p.sub}`.toLowerCase();
       if (hay.includes(q) || q.split(/[\s,]+/).filter(w => w.length >= 2).some(w => hay.includes(w))) {
-        matches.push({
-          title: p.title,
-          sub: p.sub,
-          lat: p.lat,
-          lon: p.lon,
-          zoom: p.zoom
-        });
+        matches.push({ title: p.title, sub: p.sub, lat: p.lat, lon: p.lon, zoom: p.zoom });
       }
     });
 
-    // Tìm trong các đối tượng / mốc / tuyến / vùng đã lưu của người dùng
     if (typeof state !== "undefined" && Array.isArray(state.features)) {
       state.features.forEach(f => {
         const text = `${f.name || ""} ${f.project || ""} ${f.workName || ""} ${f.categoryName || ""} ${f.note || ""}`.toLowerCase();
         if (text.includes(q)) {
           let ll = null;
-          if (f.geomType === "point" && typeof f.lat === "number" && typeof f.lon === "number") {
-            ll = [f.lat, f.lon];
-          } else if (f.geomType === "segment" && Array.isArray(f.p1)) {
-            ll = f.p1;
-          } else if (f.geomType === "polygon" && Array.isArray(f.coords) && f.coords[0]) {
-            ll = f.coords[0];
-          }
+          if (f.geomType === "point" && typeof f.lat === "number" && typeof f.lon === "number") ll = [f.lat, f.lon];
+          else if (f.geomType === "segment" && Array.isArray(f.p1)) ll = f.p1;
+          else if (f.geomType === "polygon" && Array.isArray(f.coords) && f.coords[0]) ll = f.coords[0];
           if (ll) {
-            matches.push({
-              title: f.name || "Đối tượng đã lưu",
-              sub: `Dữ liệu trên app • ${f.project || "Chế độ chung"}`,
-              lat: ll[0],
-              lon: ll[1],
-              zoom: 18
-            });
+            matches.push({ title: f.name || "Đối tượng đã lưu", sub: `Dữ liệu trên app • ${f.project || "Chế độ chung"}`, lat: ll[0], lon: ll[1], zoom: 18 });
           }
         }
       });
@@ -7338,29 +7430,15 @@ window.addEventListener("DOMContentLoaded", () => {
     const b = parseFloat(nums[1]);
     if (isNaN(a) || isNaN(b)) return null;
 
-    // Nếu là tọa độ VN-2000 (X ~ 100k-900k, Y ~ 900k-2.6M hoặc đảo thứ tự)
     if ((Math.abs(a) >= 100000 && Math.abs(b) >= 100000) && typeof vn2000ToWgs84 === "function") {
       const wgs = vn2000ToWgs84(a, b);
       if (wgs && isFinite(wgs.lat) && isFinite(wgs.lon)) {
-        return [{
-          title: `Tọa độ VN-2000: ${wgs.easting.toFixed(2)}, ${wgs.northing.toFixed(2)}`,
-          sub: state?.activeCrs?.name || "VN-2000",
-          lat: wgs.lat,
-          lon: wgs.lon,
-          zoom: 18
-        }];
+        return [{ title: `Tọa độ VN-2000: ${wgs.easting.toFixed(2)}, ${wgs.northing.toFixed(2)}`, sub: state?.activeCrs?.name || "VN-2000", lat: wgs.lat, lon: wgs.lon, zoom: 18 }];
       }
     }
 
-    // Nếu là WGS84 Lat, Lon
     if (Math.abs(a) <= 90 && Math.abs(b) <= 180 && (Math.abs(a) > 5 || Math.abs(b) > 5)) {
-      return [{
-        title: `Tọa độ WGS84: ${a.toFixed(6)}, ${b.toFixed(6)}`,
-        sub: "Vĩ độ / Kinh độ (WGS84)",
-        lat: a,
-        lon: b,
-        zoom: 18
-      }];
+      return [{ title: `Tọa độ WGS84: ${a.toFixed(6)}, ${b.toFixed(6)}`, sub: "Vĩ độ / Kinh độ (WGS84)", lat: a, lon: b, zoom: 18 }];
     }
     return null;
   }
@@ -7379,13 +7457,7 @@ window.addEventListener("DOMContentLoaded", () => {
       const title = parts.slice(0, 2).join(", ") || item.display_name;
       const sub = parts.slice(2, 5).join(", ") || "Địa danh bản đồ";
       const z = item.class === "boundary" ? 14 : (item.class === "landuse" || item.class === "industrial" ? 15 : 16);
-      return {
-        title,
-        sub,
-        lat: parseFloat(item.lat),
-        lon: parseFloat(item.lon),
-        zoom: z
-      };
+      return { title, sub, lat: parseFloat(item.lat), lon: parseFloat(item.lon), zoom: z };
     }).filter(x => isFinite(x.lat) && isFinite(x.lon));
   }
 
@@ -7393,12 +7465,10 @@ window.addEventListener("DOMContentLoaded", () => {
     const box = document.getElementById("placeSearchResultsBox");
     if (!box) return;
     if (!items || items.length === 0) {
-      box.innerHTML = `<div style="font-size:11.5px;color:#fbbf24;padding:4px 2px;">${statusNote || "Không tìm thấy vị trí phù hợp. Hãy thử gõ rõ hơn tên xã/phường/tỉnh hoặc khu công nghiệp."}</div>`;
+      box.innerHTML = `<div style="font-size:11.5px;color:#fbbf24;padding:4px 2px;">${statusNote || "Không tìm thấy vị trí phù hợp."}</div>`;
       return;
     }
-    const statusHtml = statusNote
-      ? `<div style="font-size:11px;color:#94a3b8;margin-bottom:5px;">${statusNote}</div>`
-      : "";
+    const statusHtml = statusNote ? `<div style="font-size:11px;color:#94a3b8;margin-bottom:5px;">${statusNote}</div>` : "";
     box.innerHTML = statusHtml + items.map(it => {
       const enc = encodeURIComponent(it.title);
       return `
@@ -7427,7 +7497,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
     const directCoords = tryParseDirectCoordinates(rawQuery);
     if (directCoords && directCoords.length > 0) {
-      renderPlaceResultsList(directCoords, "Đã nhận diện tọa độ — bấm để bay tới hoặc tự chuyển ngay:");
+      renderPlaceResultsList(directCoords, "Đã nhận diện tọa độ — bấm để bay tới:");
       flyMapToLatLonZoom(directCoords[0].lat, directCoords[0].lon, directCoords[0].zoom, directCoords[0].title);
       return;
     }
@@ -7454,9 +7524,9 @@ window.addEventListener("DOMContentLoaded", () => {
       }
     } catch (err) {
       if (localMatches.length > 0) {
-        renderPlaceResultsList(localMatches, "Hiển thị kết quả địa phương/đã lưu (mạng tra cứu ngoài tạm chậm):");
+        renderPlaceResultsList(localMatches, "Hiển thị kết quả địa phương/đã lưu:");
       } else {
-        renderPlaceResultsList([], "Chưa tra cứu được địa danh trực tuyến. Anh có thể nhập trực tiếp tọa độ X, Y hoặc vĩ độ, kinh độ.");
+        renderPlaceResultsList([], "Chưa tra cứu được địa danh trực tuyến.");
       }
     } finally {
       if (btn) btn.disabled = false;
@@ -7465,12 +7535,8 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script>
-/* ============================================================================
-   HỖ TRỢ NẠP & PHỦ FILE PDF QUY HOẠCH / MẶT BẰNG LÊN BẢN ĐỒ
-============================================================================ */
 (function initPdfOverlaySupport() {
   if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
     window.pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -7489,396 +7555,8 @@ window.addEventListener("DOMContentLoaded", () => {
       }
     }
   });
-
-  async function renderPdfFileToDataUrl(file, pageNum = 1, scale = 2.0) {
-    if (!window.pdfjsLib) {
-      throw new Error("Không tải được thư viện đọc PDF.");
-    }
-    const buf = await file.arrayBuffer();
-    const loadingTask = window.pdfjsLib.getDocument({ data: buf });
-    const pdfDoc = await loadingTask.promise;
-    const safePage = Math.max(1, Math.min(Number(pageNum) || 1, pdfDoc.numPages || 1));
-    const page = await pdfDoc.getPage(safePage);
-    const viewport = page.getViewport({ scale });
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(viewport.width));
-    canvas.height = Math.max(1, Math.round(viewport.height));
-    const ctx = canvas.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport }).promise;
-    return { dataUrl: canvas.toDataURL("image/jpeg", 0.92), totalPages: pdfDoc.numPages, pageUsed: safePage };
-  }
-
-  const _origCreateImageOverlayLayer = window.createImageOverlayLayer;
-  window.createImageOverlayLayer = async function() {
-    const fileInput = document.getElementById("imgOverlayFileInput");
-    const file = fileInput && fileInput.files && fileInput.files[0];
-    if (!file) {
-      if (typeof _origCreateImageOverlayLayer === "function") return _origCreateImageOverlayLayer();
-      return;
-    }
-
-    const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      if (typeof _origCreateImageOverlayLayer === "function") return _origCreateImageOverlayLayer();
-      return;
-    }
-
-    const name = (document.getElementById("imgOverlayName")?.value || "").trim() || file.name.replace(/\.[^/.]+$/, "");
-    let swX = parseFloat(document.getElementById("imgSwX")?.value);
-    let swY = parseFloat(document.getElementById("imgSwY")?.value);
-    let neX = parseFloat(document.getElementById("imgNeX")?.value);
-    let neY = parseFloat(document.getElementById("imgNeY")?.value);
-
-    if ([swX, swY, neX, neY].some(isNaN) && typeof fillImageOverlayBoundsFromView === "function") {
-      fillImageOverlayBoundsFromView();
-      swX = parseFloat(document.getElementById("imgSwX")?.value);
-      swY = parseFloat(document.getElementById("imgSwY")?.value);
-      neX = parseFloat(document.getElementById("imgNeX")?.value);
-      neY = parseFloat(document.getElementById("imgNeY")?.value);
-    }
-
-    const pageNum = parseInt(document.getElementById("imgPdfPageNumber")?.value || "1", 10) || 1;
-    showToast(`⏳ Đang chuyển trang PDF #${pageNum} thành lớp phủ bản đồ...`);
-
-    try {
-      const rendered = await renderPdfFileToDataUrl(file, pageNum, 2.0);
-      const swWgs = vn2000ToWgs84(swX, swY);
-      const neWgs = vn2000ToWgs84(neX, neY);
-
-      if (!Array.isArray(state.imageOverlays)) state.imageOverlays = [];
-      state.imageOverlays.push({
-        id: "pdfov_" + Date.now(),
-        name: `${name} (PDF tr.${rendered.pageUsed}/${rendered.totalPages})`,
-        dataUrl: rendered.dataUrl,
-        swLatLng: [swWgs.lat, swWgs.lon],
-        neLatLng: [neWgs.lat, neWgs.lon],
-        opacity: 80,
-        visible: true
-      });
-
-      saveAppState();
-      renderExternalOverlaysAndServices();
-      closeModal("imageOverlayModal");
-      if (document.getElementById("layersModal")?.classList.contains("open") && typeof renderLayersModal === "function") {
-        renderLayersModal();
-      }
-      map.fitBounds([[swWgs.lat, swWgs.lon], [neWgs.lat, neWgs.lon]]);
-      showToast(`Đã phủ trang ${rendered.pageUsed}/${rendered.totalPages} của file PDF lên bản đồ!`);
-    } catch (err) {
-      showToast("Lỗi nạp file PDF: " + (err && err.message ? err.message : "không đọc được PDF"));
-    }
-  };
 })();
 </script>
-
-
-<script>
-window.addEventListener("DOMContentLoaded", () => {
-  document.querySelectorAll("*").forEach(el => {
-    if (el.children.length === 0 && el.textContent && el.textContent.includes("Ban QLDA Phương Đông Trắc địa & GIS")) {
-      el.textContent = el.textContent.replace("Ban QLDA Phương Đông Trắc địa & GIS", "Phương Đông Trắc địa & GIS");
-    }
-  });
-});
-</script>
-
-
-<script>
-/* ============================================================================
-   HỖ TRỢ NẠP & TỰ NỔ ĐOẠN FILE AUTOCAD DXF (VN-2000 -> WGS84)
-============================================================================ */
-(function initDxfImportSupport() {
-  function parseDxfAndExplodeQuiet(dxfText, fileName) {
-    const lines = String(dxfText || "").split(/\r?\n/).map(l => l.trim());
-    const entities = [];
-    let i = 0;
-
-    while (i < lines.length - 1) {
-      const code = lines[i];
-      const val = lines[i + 1];
-      if (code === "0" && (val === "LINE" || val === "LWPOLYLINE" || val === "POLYLINE" || val === "POINT")) {
-        const entType = val;
-        i += 2;
-        const props = {};
-        const polyPts = [];
-        let curX = null;
-
-        while (i < lines.length - 1) {
-          const gCode = Number(lines[i]);
-          const gVal = lines[i + 1];
-          if (gCode === 0 && gVal !== "VERTEX") break;
-
-          if (entType === "LINE") {
-            if (gCode === 10) props.x1 = parseFloat(gVal);
-            else if (gCode === 20) props.y1 = parseFloat(gVal);
-            else if (gCode === 11) props.x2 = parseFloat(gVal);
-            else if (gCode === 21) props.y2 = parseFloat(gVal);
-          } else if (entType === "POINT") {
-            if (gCode === 10) props.x = parseFloat(gVal);
-            else if (gCode === 20) props.y = parseFloat(gVal);
-          } else if (entType === "LWPOLYLINE") {
-            if (gCode === 70) props.flags = parseInt(gVal, 10) || 0;
-            else if (gCode === 10) curX = parseFloat(gVal);
-            else if (gCode === 20 && curX !== null) {
-              polyPts.push({ x: curX, y: parseFloat(gVal) });
-              curX = null;
-            }
-          } else if (entType === "POLYLINE") {
-            if (gCode === 70) props.flags = parseInt(gVal, 10) || 0;
-            if (gCode === 0 && gVal === "VERTEX") {
-              let vx = null, vy = null;
-              let j = i + 2;
-              while (j < lines.length - 1) {
-                const vc = Number(lines[j]);
-                const vv = lines[j + 1];
-                if (vc === 0) break;
-                if (vc === 10) vx = parseFloat(vv);
-                else if (vc === 20) vy = parseFloat(vv);
-                j += 2;
-              }
-              if (vx !== null && vy !== null && !isNaN(vx) && !isNaN(vy)) {
-                polyPts.push({ x: vx, y: vy });
-              }
-              i = j;
-              continue;
-            }
-          }
-          i += 2;
-        }
-        entities.push({ entType, props, polyPts });
-        continue;
-      }
-      i += 2;
-    }
-
-    const layerId = "dxf_" + Date.now();
-    let segCount = 0;
-    let totalDist = 0;
-    const bounds = [];
-
-    const toWgsPair = (x, y) => {
-      if (isNaN(x) || isNaN(y)) return null;
-      const w = vn2000ToWgs84(x, y);
-      if (!w || !isFinite(w.lat) || !isFinite(w.lon)) return null;
-      return [w.lat, w.lon];
-    };
-
-    const addQuietSegment = (p1, p2, segName) => {
-      const m = calcSegmentMetrics(p1, p2);
-      if (m.distM < 0.001) return;
-      totalDist += m.distM;
-      segCount += 1;
-      state.features.push({
-        id: `dxf_seg_${Date.now()}_${segCount}_${Math.random().toString(36).slice(2, 5)}`,
-        layerId,
-        geomType: "segment",
-        name: segName,
-        p1,
-        p2,
-        lengthM: m.distM,
-        azimuth: m.az,
-        vn1: m.vn1,
-        vn2: m.vn2,
-        color: "#38bdf8",
-        width: 3,
-        hideSegLabelOnMap: true,
-        project: getActiveProject().name,
-        note: `Nạp & nổ đoạn từ DXF ${fileName} (bấm vào đoạn để xem kích thước)`,
-        createdAt: new Date().toLocaleString("vi-VN")
-      });
-    };
-
-    entities.forEach((ent, idx) => {
-      const baseName = `${fileName} #${idx + 1}`;
-      if (ent.entType === "LINE") {
-        const p1 = toWgsPair(ent.props.x1, ent.props.y1);
-        const p2 = toWgsPair(ent.props.x2, ent.props.y2);
-        if (p1 && p2) {
-          bounds.push(p1, p2);
-          addQuietSegment(p1, p2, `${baseName} - Đoạn 1`);
-        }
-      } else if (ent.entType === "POINT") {
-        const pt = toWgsPair(ent.props.x, ent.props.y);
-        if (pt) {
-          bounds.push(pt);
-          const vn = normalizeVn2000Pair(ent.props.x, ent.props.y);
-          state.features.push({
-            id: `dxf_pt_${Date.now()}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
-            layerId,
-            geomType: "point",
-            name: baseName,
-            lat: pt[0],
-            lon: pt[1],
-            vnX: vn.easting,
-            vnY: vn.northing,
-            h: 0,
-            project: getActiveProject().name,
-            note: `Nạp từ DXF ${fileName}`,
-            createdAt: new Date().toLocaleString("vi-VN")
-          });
-        }
-      } else if ((ent.entType === "LWPOLYLINE" || ent.entType === "POLYLINE") && ent.polyPts.length >= 2) {
-        const lls = ent.polyPts.map(p => toWgsPair(p.x, p.y)).filter(Boolean);
-        if (lls.length >= 2) {
-          if ((ent.props.flags & 1) === 1 && lls.length >= 3) {
-            lls.push(lls[0]);
-          }
-          lls.forEach(ll => bounds.push(ll));
-          for (let k = 0; k < lls.length - 1; k++) {
-            addQuietSegment(lls[k], lls[k + 1], `${baseName} - Đoạn ${k + 1}`);
-          }
-        }
-      }
-    });
-
-    if (segCount === 0 && bounds.length === 0) {
-      showToast(`Không tìm thấy đối tượng LINE / POLYLINE / POINT hợp lệ trong ${fileName}.`);
-      return;
-    }
-
-    state.layers.push({
-      id: layerId,
-      name: `${fileName} (Nổ ${segCount} đoạn)`,
-      type: "Dữ liệu DXF",
-      visible: true,
-      opacity: 100,
-      color: "#38bdf8",
-      width: 3,
-      fillColor: "#10b981",
-      labelSize: 11,
-      showSegLength: false
-    });
-
-    state.selectedQuickLayerId = layerId;
-    saveAppState();
-    renderAllVectorFeatures();
-    if (bounds.length > 0) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30] });
-    }
-    showToast(`Đã nạp ${fileName}: nổ ${segCount} đoạn (${formatLength(totalDist)}) • Bấm vào đoạn để xem kích thước.`);
-  }
-
-  function parseDxfWithoutExplode(dxfText, fileName) { return parseDxfAndExplodeQuiet(dxfText, fileName); }
-
-  // Render non-exploded DXF polylines cleanly on map without altering existing segment/point/polygon logic
-  const _prevRenderVec = window.renderAllVectorFeaturesNow;
-  if (typeof _prevRenderVec === "function") {
-    window.renderAllVectorFeaturesNow = function() {
-      _prevRenderVec();
-      const globalOpacity = (state.layerOpacity ?? 100) / 100;
-      const layerMap = new Map(state.layers.map(l => [l.id, l]));
-      const viewBounds = map.getBounds().pad(0.2);
-      state.features.forEach((f) => {
-        if (f.hidden === true || f.geomType !== "polyline_no_explode" || !Array.isArray(f.coords)) return;
-        const lyrCfg = layerMap.get(f.layerId);
-        if (lyrCfg && lyrCfg.visible === false) return;
-        const polyBounds = L.latLngBounds(f.coords);
-        if (!viewBounds.intersects(polyBounds)) return;
-        const lyrOp = ((lyrCfg?.opacity ?? 100) / 100) * globalOpacity;
-        L.polyline(f.coords, {
-          renderer: desktopVectorRenderer,
-          interactive: false,
-          color: lyrCfg?.color || f.color || "#38bdf8",
-          weight: (lyrCfg?.width || f.width || 3) + 1,
-          opacity: lyrOp
-        }).addTo(vectorLayerGroup);
-      });
-    };
-  }
-
-  const _origHandleImport = window.handleImportGisFile;
-  window.handleImportGisFile = async function(event) {
-    const file = event && event.target && event.target.files && event.target.files[0];
-    if (!file) {
-      if (typeof _origHandleImport === "function") return _origHandleImport(event);
-      return;
-    }
-    const ext = file.name.split(".").pop().toLowerCase();
-    if (ext === "dxf") {
-      showToast(`Đang nạp tệp DXF ${file.name} (không nổ đoạn)...`);
-      try {
-        const txt = await file.text();
-        parseDxfAndExplodeQuiet(txt, file.name);
-      } catch (err) {
-        showToast("Lỗi đọc file DXF: " + (err && err.message ? err.message : "định dạng không hỗ trợ"));
-      }
-      event.target.value = "";
-      return;
-    }
-    if (typeof _origHandleImport === "function") {
-      return _origHandleImport(event);
-    }
-  };
-})();</script>
-
-
-<script>
-(function initDxfTextLabelsOnly() {
-  const _origDxfHandler = window.handleImportGisFile;
-  window.handleImportGisFile = async function(event) {
-    const file = event && event.target && event.target.files && event.target.files[0];
-    if (file && file.name.toLowerCase().endsWith(".dxf")) {
-      const dxfText = await file.text();
-      const lines = String(dxfText || "").split(/\r?\n/).map(l => l.trim());
-      const textItems = [];
-      for (let i = 0; i < lines.length - 1; i += 2) {
-        if (lines[i] === "0" && (lines[i + 1] === "TEXT" || lines[i + 1] === "MTEXT")) {
-          let tx = null, ty = null, tVal = "";
-          let j = i + 2;
-          while (j < lines.length - 1) {
-            const c = Number(lines[j]);
-            const v = lines[j + 1];
-            if (c === 0) break;
-            if (c === 10) tx = parseFloat(v);
-            else if (c === 20) ty = parseFloat(v);
-            else if (c === 1) tVal = v.replace(/\[A-Za-z0-9]+;/g, "").replace(/[{}]/g, "").trim();
-            j += 2;
-          }
-          if (tx !== null && ty !== null && !isNaN(tx) && !isNaN(ty) && tVal) {
-            textItems.push({ x: tx, y: ty, text: tVal });
-          }
-        }
-      }
-      if (typeof _origDxfHandler === "function") {
-        await _origDxfHandler(event);
-      }
-      if (textItems.length > 0) {
-        const targetLayer = state.layers[state.layers.length - 1];
-        const lyrId = targetLayer ? targetLayer.id : "default_points";
-        textItems.forEach((it, idx) => {
-          const w = vn2000ToWgs84(it.x, it.y);
-          if (w && isFinite(w.lat) && isFinite(w.lon)) {
-            state.features.push({
-              id: `dxf_txt_${Date.now()}_${idx}`,
-              layerId: lyrId,
-              geomType: "point",
-              name: it.text,
-              lat: w.lat,
-              lon: w.lon,
-              vnX: w.easting,
-              vnY: w.northing,
-              h: 0,
-              markerStyle: "dot",
-              isImportedText: true,
-              project: getActiveProject().name,
-              note: `Text đính kèm từ ${file.name}`,
-              createdAt: new Date().toLocaleString("vi-VN")
-            });
-          }
-        });
-        saveAppState();
-        renderAllVectorFeatures();
-        showToast(`Đã hiển thị thêm ${textItems.length} nhãn text từ file ${file.name}!`);
-      }
-      return;
-    }
-    if (typeof _origDxfHandler === "function") {
-      return _origDxfHandler(event);
-    }
-  };
-})();
-</script>
-
 
 <script>
 /* ============================================================================
@@ -7925,7 +7603,6 @@ window.addEventListener("DOMContentLoaded", () => {
     const handle = document.getElementById("drawMeasureDragHandle");
     if (!bar || !handle) return;
 
-    // Chặn click/touch xuyên qua khung đo vẽ xuống bản đồ gây chấm nhầm đỉnh
     ["click", "mousedown", "touchstart", "dblclick"].forEach(evtName => {
       bar.addEventListener(evtName, (e) => e.stopPropagation());
     });
@@ -7981,12 +7658,9 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
 <script>
 /* ============================================================================
-   ẨN 2 BƯỚC CHO THANH LỚP (#quickSelectedLayerBar):
-   - Bước 1 (◧): Thu nửa thanh (ẩn nút phụ, chừa hộp chọn lớp + mắt + cài đặt + thanh trượt độ mờ)
-   - Bước 2 (✕): Ẩn hẳn thành nút nhỏ gọn góc dưới trái để mở lại bất cứ lúc nào
+   ẨN 2 BƯỚC CHO THANH LỚP (#quickSelectedLayerBar)
 ============================================================================ */
 (function initTwoStepQuickLayerBar() {
   function applyQuickBarDomState() {
@@ -8031,7 +7705,6 @@ window.addEventListener("DOMContentLoaded", () => {
     const wantHidden = Boolean(hidden);
     state.quickLayerSliderHidden = wantHidden;
     if (!wantHidden) {
-      // Mở lại từ nút nhỏ: hiển thị thanh lớp (mặc định mở gọn nửa thanh để dễ kéo độ mờ trên màn dọc)
       if (typeof state.quickLayerHalfHidden !== "boolean") {
         state.quickLayerHalfHidden = true;
       }
@@ -8048,7 +7721,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
-
 
 <script>
 /* ============================================================================
@@ -8402,7 +8074,6 @@ window.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Cho phép kéo di chuyển khung #pinNavBar tương tự khung đo vẽ
     const bar = document.getElementById("pinNavBar");
     const handle = document.getElementById("pinNavDragHandle");
     if (bar && handle) {
@@ -8447,7 +8118,6 @@ window.addEventListener("DOMContentLoaded", () => {
   });
 })();
 </script>
-
 
 <script>
 (function initDraggableCompactFeatureDetail() {
@@ -8552,241 +8222,9 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
-<script>
-/* ============================================================================
-   CHỌN NHIỀU TUYẾN ĐƯỜNG (CAO TỐC / QUỐC LỘ / CÁC PHƯƠNG ÁN) TRÊN KHUNG DẪN ĐƯỜNG
-============================================================================ */
-(function initMultiRoadRouteSelector() {
-  let _multiRoutes = [];
-  let _activeRouteIdx = 0;
-  let _altRouteLines = [];
-
-  function clearAltRouteLines() {
-    if (Array.isArray(_altRouteLines)) {
-      _altRouteLines.forEach(l => {
-        try { if (map && map.hasLayer(l)) map.removeLayer(l); } catch (e) {}
-      });
-    }
-    _altRouteLines = [];
-  }
-
-  function haversineMeters(a, b) {
-    if (!a || !b) return 0;
-    if (typeof map !== "undefined" && map && typeof map.distance === "function") {
-      return Number(map.distance([a[0], a[1]], [b[0], b[1]])) || 0;
-    }
-    const R = 6371000;
-    const toRad = d => (d * Math.PI) / 180;
-    const dLat = toRad(b[0] - a[0]);
-    const dLon = toRad(b[1] - a[1]);
-    const s1 = Math.sin(dLat / 2);
-    const s2 = Math.sin(dLon / 2);
-    const h = s1 * s1 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * s2 * s2;
-    return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-  }
-
-  function buildWaypointsBetween(startLL, targetLL) {
-    // Tạo các điểm trung gian rẽ hướng (hành lang cao tốc / QL1A / đường nội địa) để luôn có nhiều tuyến đường bộ khác nhau
-    const lat1 = startLL.lat, lon1 = startLL.lon;
-    const lat2 = targetLL.lat, lon2 = targetLL.lng;
-    const midLat = (lat1 + lat2) / 2;
-    const midLon = (lon1 + lon2) / 2;
-    const dLat = lat2 - lat1;
-    const dLon = lon2 - lon1;
-
-    // Điểm trung gian phía Bắc / hành lang cao tốc
-    const northLat = Math.max(lat1, lat2) + Math.abs(dLat) * 0.14 + 0.035;
-    const northLon = midLon + dLon * 0.08;
-
-    // Điểm trung gian phía Nam / ven biển / QL1A
-    const southLat = Math.min(lat1, lat2) - Math.abs(dLat) * 0.14 - 0.035;
-    const southLon = midLon - dLon * 0.08;
-
-    return [
-      { key: "direct", label: "Tuyến 1 • Cao tốc / Nhanh", color: "#38bdf8", speedFactor: 0.78, pts: [] },
-      { key: "north", label: "Tuyến 2 • Hướng Bắc / QL", color: "#34d399", speedFactor: 0.92, pts: [[northLat, northLon]] },
-      { key: "south", label: "Tuyến 3 • Hướng Nam / Ven biển", color: "#facc15", speedFactor: 1.0, pts: [[southLat, southLon]] }
-    ];
-  }
-
-  async function queryOsrmThroughPoints(coordsList) {
-    const waypointStr = coordsList.map(p => `${p[1].toFixed(6)},${p[0].toFixed(6)}`).join(";");
-    const url = `https://router.project-osrm.org/route/v1/driving/${waypointStr}?overview=full&geometries=geojson`;
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error("HTTP " + resp.status);
-    const data = await resp.json();
-    const r = data && Array.isArray(data.routes) && data.routes[0];
-    if (!r || !r.geometry || !Array.isArray(r.geometry.coordinates) || r.geometry.coordinates.length < 2) {
-      throw new Error("No route");
-    }
-    return {
-      latlngs: r.geometry.coordinates.map(c => [c[1], c[0]]),
-      distanceM: Number(r.distance) || 0,
-      durationS: Number(r.duration) || 0
-    };
-  }
-
-  function ensureMultiRouteBar() {
-    const bar = document.getElementById("pinNavBar");
-    if (!bar) return null;
-    let wrap = document.getElementById("multiRoadChoicesBar");
-    if (!wrap) {
-      wrap = document.createElement("div");
-      wrap.id = "multiRoadChoicesBar";
-      wrap.style.cssText = "display:none;flex-direction:column;gap:4px;padding:6px 8px;background:rgba(15,23,42,0.92);border:1px solid rgba(56,189,248,0.4);border-radius:10px;";
-      const actions = bar.querySelector(".pin-nav-actions");
-      if (actions && actions.parentNode) actions.parentNode.insertBefore(wrap, actions);
-      else bar.appendChild(wrap);
-    }
-    return wrap;
-  }
-
-  function renderMultiRouteChoices() {
-    const wrap = ensureMultiRouteBar();
-    if (!wrap) return;
-    if (!Array.isArray(_multiRoutes) || _multiRoutes.length === 0) {
-      wrap.style.display = "none";
-      wrap.innerHTML = "";
-      return;
-    }
-    wrap.style.display = "flex";
-    const chipsHtml = _multiRoutes.map((rt, idx) => {
-      const km = (rt.distanceM / 1000).toFixed(1);
-      const mins = Math.max(1, Math.round(rt.durationS / 60));
-      const isSel = idx === _activeRouteIdx;
-      return `<button type="button" class="mini-btn" style="font-size:11px;padding:4px 7px;background:${isSel ? "#2563eb" : "#1e293b"};color:${isSel ? "#ffffff" : "#e2e8f0"};border-color:${isSel ? "#60a5fa" : "rgba(148,163,184,0.3)"};font-weight:${isSel ? "800" : "600"};" onclick="selectMultiRoadRoute(${idx})">${rt.label} (${km}km • ${mins}p)</button>`;
-    }).join("");
-    wrap.innerHTML = `<div style="font-size:11px;font-weight:800;color:#fbbf24;">🛣️ CHỌN TUYẾN ĐƯỜNG BỘ (${_multiRoutes.length} tuyến):</div><div style="display:flex;gap:5px;flex-wrap:wrap;">${chipsHtml}</div>`;
-  }
-
-  window.selectMultiRoadRoute = function(idx) {
-    if (!Array.isArray(_multiRoutes) || _multiRoutes.length === 0) return;
-    _activeRouteIdx = Math.max(0, Math.min(Number(idx) || 0, _multiRoutes.length - 1));
-    const chosen = _multiRoutes[_activeRouteIdx];
-    clearAltRouteLines();
-
-    if (typeof _navRouteLine !== "undefined" && _navRouteLine) {
-      try { map.removeLayer(_navRouteLine); } catch (e) {}
-    }
-
-    // Vẽ các tuyến phụ mờ phía dưới để dễ so sánh
-    _multiRoutes.forEach((rt, i) => {
-      if (i === _activeRouteIdx) return;
-      const subLine = L.polyline(rt.latlngs, {
-        color: rt.color || "#94a3b8",
-        weight: 3,
-        dashArray: "5 5",
-        opacity: 0.45,
-        interactive: false
-      }).addTo(map);
-      _altRouteLines.push(subLine);
-    });
-
-    // Vẽ tuyến đang chọn nổi bật trên cùng
-    _navRouteLine = L.polyline(chosen.latlngs, {
-      color: chosen.color || "#38bdf8",
-      weight: 5.5,
-      opacity: 0.96,
-      interactive: false
-    }).addTo(map);
-
-    const distStr = typeof formatLength === "function" ? formatLength(chosen.distanceM) : `${chosen.distanceM.toFixed(0)} m`;
-    const mins = Math.max(1, Math.round(chosen.durationS / 60));
-    const hrs = Math.floor(mins / 60);
-    const remM = mins % 60;
-    const durStr = hrs > 0 ? ` (~${hrs}g${remM > 0 ? remM + "p" : ""})` : ` (~${mins}p)`;
-
-    if (typeof updatePinHudInfo === "function") {
-      updatePinHudInfo(` | ${chosen.label}: ${distStr}${durStr}`);
-    }
-    renderMultiRouteChoices();
-
-    const startPt = (typeof latestGps !== "undefined" && latestGps && latestGps.hasFix)
-      ? [latestGps.lat, latestGps.lon]
-      : [map.getCenter().lat, map.getCenter().lng];
-    const targetPt = chosen.latlngs[chosen.latlngs.length - 1];
-    if (startPt && targetPt) {
-      map.fitBounds(L.latLngBounds([startPt, targetPt, ...chosen.latlngs]), { padding: [45, 45] });
-    }
-    if (typeof showToast === "function") {
-      showToast(`Đã chọn ${chosen.label}: ${(chosen.distanceM / 1000).toFixed(1)} km${durStr}`);
-    }
-  };
-
-  const _prevRouteFn = window.routeToNavPin;
-  window.routeToNavPin = async function(useRoadRoute = true) {
-    if (!useRoadRoute) {
-      _multiRoutes = [];
-      clearAltRouteLines();
-      renderMultiRouteChoices();
-      if (typeof _prevRouteFn === "function") return _prevRouteFn(false);
-      return;
-    }
-
-    const startLL = (typeof latestGps !== "undefined" && latestGps && latestGps.hasFix)
-      ? { lat: latestGps.lat, lon: latestGps.lon }
-      : { lat: map.getCenter().lat, lon: map.getCenter().lng };
-
-    // Tìm tọa độ ghim đang hiển thị trên bản đồ hoặc qua _prevRouteFn
-    let targetLatLng = null;
-    const bar = document.getElementById("pinNavBar");
-    if (bar && bar.classList.contains("open")) {
-      const txt = document.getElementById("pinCoordsText")?.textContent || "";
-      const m = txt.match(/WGS84:\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)/);
-      if (m) targetLatLng = { lat: parseFloat(m[1]), lng: parseFloat(m[2]) };
-    }
-
-    if (!targetLatLng) {
-      if (typeof _prevRouteFn === "function") return _prevRouteFn(true);
-      return;
-    }
-
-    if (typeof updatePinHudInfo === "function") {
-      updatePinHudInfo(" • Đang tìm nhiều tuyến đường...");
-    }
-
-    try {
-      const specs = buildWaypointsBetween(startLL, targetLatLng);
-      const found = [];
-      const seenSignatures = new Set();
-
-      for (const sp of specs) {
-        try {
-          const chain = [[startLL.lat, startLL.lon], ...sp.pts, [targetLatLng.lat, targetLatLng.lng]];
-          const res = await queryOsrmThroughPoints(chain);
-          const sig = `${Math.round(res.distanceM / 250)}_${res.latlngs.length}`;
-          if (!seenSignatures.has(sig)) {
-            seenSignatures.add(sig);
-            const adjDur = (res.durationS || (res.distanceM / 15)) * sp.speedFactor;
-            found.push({
-              label: sp.label,
-              color: sp.color,
-              latlngs: res.latlngs,
-              distanceM: res.distanceM,
-              durationS: adjDur
-            });
-          }
-        } catch (e) {}
-      }
-
-      if (found.length > 0) {
-        _multiRoutes = found;
-        _activeRouteIdx = 0;
-        window.selectMultiRoadRoute(0);
-        return;
-      }
-    } catch (e) {}
-
-    if (typeof _prevRouteFn === "function") return _prevRouteFn(true);
-  };
-})();
-</script>
-
 <script>
 /* ============================================================================
    CHỌN NHIỀU TUYẾN ĐƯỜNG GIỐNG GOOGLE MAPS NGAY TRONG KHUNG GHIM & DẪN ĐƯỜNG
-   (Nền chuẩn chạy mượt, chỉ bổ sung chọn nhiều tuyến + thẻ thời gian/km trên bản đồ)
 ============================================================================ */
 (function initGoogleMapsMultiRouteMode() {
   let _gmapRoutes = [];
@@ -8826,18 +8264,9 @@ window.addEventListener("DOMContentLoaded", () => {
     const spanLat = Math.max(0.03, Math.abs(lat2 - lat1));
     const spanLon = Math.max(0.03, Math.abs(lon2 - lon1));
 
-    const northPt = [
-      Math.max(lat1, lat2) + spanLat * 0.15 + 0.025,
-      midLon + (lon2 - lon1) * 0.06
-    ];
-    const southPt = [
-      Math.min(lat1, lat2) - spanLat * 0.15 - 0.025,
-      midLon - (lon2 - lon1) * 0.06
-    ];
-    const sidePt = [
-      midLat + spanLat * 0.07,
-      midLon + (lat2 - lat1 >= 0 ? -spanLon * 0.13 : spanLon * 0.13)
-    ];
+    const northPt = [Math.max(lat1, lat2) + spanLat * 0.15 + 0.025, midLon + (lon2 - lon1) * 0.06];
+    const southPt = [Math.min(lat1, lat2) - spanLat * 0.15 - 0.025, midLon - (lon2 - lon1) * 0.06];
+    const sidePt = [midLat + spanLat * 0.07, midLon + (lat2 - lat1 >= 0 ? -spanLon * 0.13 : spanLon * 0.13)];
 
     return [
       { label: "Nhanh nhất", color: "#38bdf8", speedFactor: 0.78, pts: [] },
@@ -9066,9 +8495,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
 <script>
 /* ============================================================================
-   TÍNH NĂNG MỚI BỔ SUNG: VẼ LINE KÉO RÊ ĐO KÍCH THƯỚC TRỰC TIẾP (📐)
-   - Giữ nguyên 100% toàn bộ chức năng hiện hữu (bao gồm 2 nút 📏 và ⬠)
-   - Click điểm đầu (hoặc bấm 📍 Từ GPS) -> rê chuột/tay xem mét chạy theo -> tick chốt
+   VẼ LINE KÉO RÊ ĐO KÍCH THƯỚC TRỰC TIẾP (📐)
 ============================================================================ */
 (function initLiveDragMeasureLineTool() {
   let _dragLineActive = false;
@@ -9282,13 +8709,9 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
 <script>
 /* ============================================================================
-   FIX LỖI NẠP FILE DXF KHÔNG THẤY KẾT QUẢ:
-   - Chống xung đột double-call giữa 2 wrapper DXF cũ
-   - Hỗ trợ đầy đủ LINE, LWPOLYLINE, POLYLINE/VERTEX, POINT, CIRCLE, ARC, TEXT, MTEXT
-   - Tự nhận diện hệ chiếu / trục X(E) - Y(N) VN-2000 hoặc WGS84 để bay đúng vị trí & vẽ rõ nét
+   NẠP & XỬ LÝ FILE DXF (LINE, LWPOLYLINE, POLYLINE, POINT, CIRCLE, ARC, TEXT)
 ============================================================================ */
 (function fixDxfImportAndRender() {
   let _dxfLock = false;
@@ -9308,20 +8731,17 @@ window.addEventListener("DOMContentLoaded", () => {
     const b = Number(yVal);
     if (!isFinite(a) || !isFinite(b)) return null;
 
-    // Nếu tọa độ đã là WGS84 (Lat trong [-90..90], Lon trong [-180..180])
     if (Math.abs(a) <= 90 && Math.abs(b) <= 180 && (Math.abs(a) > 1 || Math.abs(b) > 1)) {
       if (Math.abs(a) > 25 && Math.abs(b) <= 25) return [b, a];
       return [a, b];
     }
 
-    // Thử quy đổi VN-2000 -> WGS84 theo kinh tuyến trục hiện tại
     const lon0 = (typeof state !== "undefined" && state && state.activeCrs && Number(state.activeCrs.lon0)) || 108.5;
     let w = vn2000ToWgs84(a, b, lon0);
     if (w && isFinite(w.lat) && isFinite(w.lon) && w.lat >= 5 && w.lat <= 26 && w.lon >= 100 && w.lon <= 115) {
       return [w.lat, w.lon];
     }
 
-    // Nếu nằm ngoài dải VN, thử đảo kinh tuyến trục 107.75 hoặc 105.75
     for (const altLon0 of [107.75, 105.75, 108.25, 105.0]) {
       const w2 = vn2000ToWgs84(a, b, altLon0);
       if (w2 && isFinite(w2.lat) && isFinite(w2.lon) && w2.lat >= 5 && w2.lat <= 26 && w2.lon >= 100 && w2.lon <= 115) {
@@ -9578,17 +8998,13 @@ window.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    // Các định dạng khác (KMZ, KML, GeoJSON, GPX, CSV/TXT)
     try {
       let kmlText = "";
       if (ext === "kmz") {
-        const zip = await JSZip.loadAsync(file);
-        const kmlFile = Object.values(zip.files).find(f => f.name.toLowerCase().endsWith(".kml"));
-        if (!kmlFile) throw new Error("Không tìm thấy file KML bên trong gói KMZ.");
-        kmlText = await kmlFile.async("string");
+        kmlText = await readKmzKmlTextIosSafe(file);
         parseAndExplodeKml(kmlText, file.name);
       } else if (ext === "kml") {
-        kmlText = await file.text();
+        kmlText = (await file.text()).replace(/^\uFEFF/, "");
         parseAndExplodeKml(kmlText, file.name);
       } else if (ext === "geojson" || ext === "json") {
         const jsonObj = JSON.parse(await file.text());
@@ -9611,13 +9027,9 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
 <script>
 /* ============================================================================
-   FIX NẠP FILE PDF TRỰC TIẾP TỪ NÚT NẠP FILE (gisFileInput) LÊN BẢN ĐỒ:
-   - Nhận file .pdf ngay khi chọn ở menu Nạp file (không cần mở riêng modal ảnh trước)
-   - Render trang PDF bằng PDF.js (kèm fallback Canvas/Image nếu PDF.js chậm)
-   - Tự căn tọa độ VN-2000 theo khung bản đồ hiện tại & phủ trực tiếp lên bản đồ
+   NẠP FILE PDF TRỰC TIẾP TỪ NÚT NẠP FILE (gisFileInput) LÊN BẢN ĐỒ
 ============================================================================ */
 (function fixDirectPdfFileImport() {
   async function loadPdfJsIfNeeded() {
@@ -9743,13 +9155,9 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
-
 <script>
 /* ============================================================================
    CĂN CHỈNH LẠI TỌA ĐỘ GÓC TÂY-NAM & ĐÔNG-BẮC THEO HỆ VN-2000 CHO LỚP PDF / ẢNH PHỦ
-   - Tự thêm nút "📐 VN-2000" trên từng lớp phủ ảnh/PDF trong mục "Quản lý các lớp dữ liệu"
-   - Cho phép nhập/sửa trực tiếp X(E), Y(N) góc Tây-Nam & Đông-Bắc theo hệ chiếu VN-2000 hiện hành
-     (hoặc lấy khung hiện tại / di chuyển tịnh tiến ΔX, ΔY) và cập nhật tức thì lên bản đồ
 ============================================================================ */
 (function initPdfVn2000BoundsCalibrator() {
   let _calibOverlayId = null;
@@ -9940,7 +9348,144 @@ window.addEventListener("DOMContentLoaded", () => {
 })();
 </script>
 
+<script>
+/* ============================================================================
+   HIỂN THỊ GÓC TẠI CÁC ĐỈNH TRUNG GIAN + NÚT "📐 GÓC: HIỆN / ẨN" TRÊN KHUNG ĐO VẼ
+============================================================================ */
+(function initVertexAngleMarkersAndToggleBtn() {
+  if (typeof state === "object" && state && typeof state.showVertexAngles !== "boolean") {
+    state.showVertexAngles = true;
+  }
+
+  let _vertexAngleMarkers = [];
+
+  function isVertexAngleVisible() {
+    return typeof state === "object" && state ? state.showVertexAngles !== false : true;
+  }
+
+  function clearVertexAngleMarkers() {
+    if (Array.isArray(_vertexAngleMarkers)) {
+      _vertexAngleMarkers.forEach(m => {
+        try { if (typeof map !== "undefined" && map && map.hasLayer(m)) map.removeLayer(m); } catch (e) {}
+      });
+    }
+    _vertexAngleMarkers = [];
+  }
+
+  function computeCornerAngleDeg(pPrev, pVertex, pNext) {
+    if (!pPrev || !pVertex || !pNext || typeof wgs84ToVn2000 !== "function") return null;
+    const vPrev = wgs84ToVn2000(pPrev[0], pPrev[1]);
+    const vVert = wgs84ToVn2000(pVertex[0], pVertex[1]);
+    const vNext = wgs84ToVn2000(pNext[0], pNext[1]);
+
+    const ux = vPrev.x - vVert.x;
+    const uy = vPrev.y - vVert.y;
+    const vx = vNext.x - vVert.x;
+    const vy = vNext.y - vVert.y;
+
+    const magU = Math.hypot(ux, uy);
+    const magV = Math.hypot(vx, vy);
+    if (magU < 0.05 || magV < 0.05) return null;
+
+    const cosVal = Math.max(-1, Math.min(1, (ux * vx + uy * vy) / (magU * magV)));
+    return (Math.acos(cosVal) * 180) / Math.PI;
+  }
+
+  function syncAngleToggleButtonLabel() {
+    const visible = isVertexAngleVisible();
+    const btn = document.getElementById("btnVertexAngleMode");
+    if (!btn) return;
+    btn.textContent = visible ? "📐 Góc: Hiện" : "📐 Góc: Ẩn";
+    btn.style.background = visible ? "#0284c7" : "#334155";
+    btn.style.color = "#ffffff";
+    btn.style.border = "0";
+    btn.style.fontWeight = "800";
+    btn.title = visible
+      ? "Đang hiện góc tại các đỉnh — Bấm để ẩn góc"
+      : "Đang ẩn góc tại các đỉnh — Bấm để hiện góc";
+  }
+
+  function renderVertexAnglesOnMap() {
+    clearVertexAngleMarkers();
+    syncAngleToggleButtonLabel();
+
+    if (!isVertexAngleVisible()) return;
+    if (typeof map === "undefined" || !map || !Array.isArray(typeof tempDrawPoints !== "undefined" ? tempDrawPoints : null)) return;
+    if (tempDrawPoints.length < 3) return;
+
+    for (let i = 1; i < tempDrawPoints.length - 1; i++) {
+      const pPrev = tempDrawPoints[i - 1];
+      const pVert = tempDrawPoints[i];
+      const pNext = tempDrawPoints[i + 1];
+      const deg = computeCornerAngleDeg(pPrev, pVert, pNext);
+      if (deg === null || !isFinite(deg)) continue;
+
+      const mk = L.marker([pVert[0], pVert[1]], {
+        interactive: false,
+        zIndexOffset: 780,
+        icon: L.divIcon({
+          className: "",
+          html: `<div style="display:inline-flex;align-items:center;gap:3px;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid #38bdf8;border-radius:7px;padding:1px 6px;font-size:11.5px;font-weight:900;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.65);transform:translate(10px,-20px);">📐 ${deg.toFixed(1)}°</div>`
+        })
+      }).addTo(map);
+      _vertexAngleMarkers.push(mk);
+    }
+  }
+
+  window.toggleVertexAngleDisplay = function(ev) {
+    if (ev) ev.stopPropagation();
+    const nextVal = !isVertexAngleVisible();
+    if (typeof state === "object" && state) {
+      state.showVertexAngles = nextVal;
+      if (typeof saveAppState === "function") saveAppState();
+    }
+    renderVertexAnglesOnMap();
+    if (typeof showToast === "function") {
+      showToast(nextVal ? "Đã bật hiển thị góc tại các đỉnh." : "Đã ẩn góc tại các đỉnh.");
+    }
+  };
+
+  function ensureVertexAngleButtonInBar() {
+    const bar = document.getElementById("drawMeasureBar");
+    if (!bar || document.getElementById("btnVertexAngleMode")) {
+      syncAngleToggleButtonLabel();
+      return;
+    }
+    const strip = bar.querySelector(".draw-btn-strip");
+    if (!strip) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mini-btn";
+    btn.id = "btnVertexAngleMode";
+    btn.onclick = (ev) => window.toggleVertexAngleDisplay(ev);
+    strip.prepend(btn);
+    syncAngleToggleButtonLabel();
+  }
+
+  const _origRedrawTemp = window.redrawTempDrawing;
+  if (typeof _origRedrawTemp === "function") {
+    window.redrawTempDrawing = function() {
+      const res = _origRedrawTemp.apply(this, arguments);
+      ensureVertexAngleButtonInBar();
+      renderVertexAnglesOnMap();
+      return res;
+    };
+  }
+
+  const _origCancelDraw = window.cancelDrawing;
+  if (typeof _origCancelDraw === "function") {
+    window.cancelDrawing = function() {
+      clearVertexAngleMarkers();
+      return _origCancelDraw.apply(this, arguments);
+    };
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    ensureVertexAngleButtonInBar();
+    renderVertexAnglesOnMap();
+  });
+})();
+</script>
 </body>
-
-
 </html>
